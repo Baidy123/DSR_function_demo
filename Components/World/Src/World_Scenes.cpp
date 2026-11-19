@@ -391,6 +391,25 @@ SceneDef BuildExterior()
     scene.props.push_back(Prop("PROP_PLANT", Vec3(-2.7f, 0.15f, 0.95f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_FIRE_EXT", Vec3(1.95f, 1.02f, 0.06f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PIPE", Vec3(-6.85f, 0.0f, 12.6f), 0.0f, 1.0f, 0xFFFFFF, false));
+    // ---- 街边杂物：纸箱堆、酒瓶、报纸、托盘，填满墙脚的空白 ----
+    scene.props.push_back(Prop("PROP_BOX_A", Vec3(-6.85f, 0.0f, 3.1f), -12.0f, 0.92f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOX_C", Vec3(-6.5f, 0.0f, 3.6f), 26.0f, 0.8f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOTTLE", Vec3(-6.7f, 0.15f, 1.4f), 0.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOTTLE", Vec3(-6.45f, 0.15f, 1.55f), 40.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_PALLET", Vec3(6.6f, 0.0f, 11.4f), 8.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_CRATE_S", Vec3(6.2f, 0.0f, 10.6f), 20.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_PUDDLE", Vec3(1.4f, 0.02f, 9.6f), 12.0f, 1.1f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_PUDDLE", Vec3(-1.2f, 0.02f, 12.0f), -22.0f, 0.8f, 0xFFFFFF, false));
+    // 墙面附属：电箱、管线、配电管
+    scene.blocks.push_back(Block(Vec3(-6.9f, 1.9f, 1.0f),
+                                 Vec3(0.08f, 0.42f, 0.34f), 0x4E565F, 16, false,
+                                 Mat(SurfaceMaterial::METAL_MATTE)));
+    scene.blocks.push_back(Block(Vec3(-6.88f, 1.35f, 1.0f),
+                                 Vec3(0.05f, 0.55f, 0.05f), 0x3E464E, 3, false,
+                                 Mat(SurfaceMaterial::METAL_MATTE)));
+    scene.blocks.push_back(Block(Vec3(-6.88f, 3.1f, 6.8f),
+                                 Vec3(0.05f, 3.1f, 0.05f), 0x3E464E, 3, false,
+                                 Mat(SurfaceMaterial::METAL_MATTE)));
 
     // ---- 灯光 ----
     scene.lights.push_back(Light(Vec3(0.6f, 2.45f, 1.35f), 0xFFC785, 2.6f, 7.5f));
