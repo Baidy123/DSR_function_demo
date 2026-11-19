@@ -574,33 +574,70 @@ endmesh
 
 mesh PROP_WINDOW_LIT
 part body pivot 0 0 0
-# 窗内景：吧台剪影与一段暖光，用来在室外透过玻璃看到"里面有人"。
-mat 0x2A2018
-pattern 2
-surface wood
-uvscale 1.4
-box 0 0.55 0 2.2 0.08 0.5
-box 0 0.30 0 2.2 0.06 0.4
-mat 0x1A1410
-pattern 5
-surface fabric
-uvscale 1.0
-box 0 1.15 0.12 0.34 0.6 0.24
-mat 0x14100E
-pattern 0
-surface plastic
-uvscale 1.0
-cyl -0.7 0.6 0.1 0.12 0.12 0.5 8
-mat 0xFFC46B
+# 窗内景：一块暖光背板 + 吧台剪影 + 酒瓶 + 吊灯光斑，
+# 从街上透过玻璃能读出"里面有人在做生意"，而不是一块空玻璃。
+mat 0x5C3A22
 pattern 14
 surface emissive
-uvscale 1.0
-sphere 0 1.42 0 0.16 8 5
-mat 0x3A2C22
+box 0 1.10 0 2.05 0.80 0.02
+
+# 背板上的护墙板与踢脚（深色剪影，压出纵深）
+mat 0x1A120E
+pattern 2
+surface wood
+uvscale 1.6
+box 0 0.42 0.06 2.05 0.42 0.02
+box 0 0.88 0.05 2.05 0.04 0.03
+
+# 吧台剪影：台面 + 台体
+mat 0x241812
 pattern 2
 surface wood
 uvscale 1.4
-box 0 1.6 0.02 0.4 0.04 0.3
+box 0 1.02 0.16 1.9 0.06 0.20
+box 0 0.84 0.16 1.86 0.18 0.16
+
+# 台上酒瓶剪影
+mat 0x101A16
+pattern 0
+surface glass
+uvscale 2.0
+cyl -0.72 1.08 0.14 0.045 0.018 0.26 8
+cyl -0.50 1.08 0.14 0.040 0.016 0.22 8
+cyl -0.30 1.08 0.14 0.048 0.020 0.30 8
+
+# 酒保剪影（躯干 + 头）
+mat 0x1C1512
+pattern 0
+surface fabric
+uvscale 1.4
+box 0.52 1.30 0.18 0.20 0.28 0.12
+cyl 0.52 1.58 0.18 0.105 0.105 0.10 10
+
+# 吊灯：灯罩 + 暖光球
+mat 0x2A2018
+pattern 0
+surface metal
+uvscale 2.0
+cone 0.0 1.72 0.20 0.22 0.16 10
+mat 0xFFC46B
+pattern 0
+surface emissive
+sphere 0.0 1.68 0.20 0.10 8 5
+
+# 窗内横杆与挂杯
+mat 0x33261C
+pattern 2
+surface wood
+uvscale 2.0
+box 0 1.40 0.10 1.7 0.02 0.02
+mat 0xBFD0CE
+pattern 0
+surface glass
+uvscale 2.0
+cyl -1.2 1.30 0.10 0.030 0.034 0.10 8
+cyl -1.05 1.30 0.10 0.030 0.034 0.10 8
+cyl 1.10 1.30 0.10 0.030 0.034 0.10 8
 endpart
 endmesh
 
