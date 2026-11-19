@@ -327,11 +327,11 @@ SceneDef BuildExterior()
     // ---- 道具 ----
     scene.props.push_back(Prop("PROP_NEON_BAR", Vec3(0.6f, 2.55f, -0.35f), 0.0f));
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(0.6f, 0.0f, -0.05f), 0.0f, 1.0f, 0xFFFFFF, false));
-    // 车靠西侧停放，横停但不把整条街堵死。
-    scene.props.push_back(Prop("PROP_CAR", Vec3(-5.3f, 0.0f, 9.4f), 96.0f));
+    // 车沿路边纵向停放，位于画面右侧、完整可见且不堵住街道。
+    scene.props.push_back(Prop("PROP_CAR", Vec3(-4.6f, 0.0f, 4.3f), 92.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(5.5f, 0.0f, 2.6f), 12.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(6.1f, 0.0f, 3.3f), -20.0f));
-    scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(5.2f, 0.0f, 9.4f), 0.0f));
+    scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(5.4f, 0.0f, 12.2f), 0.0f));
     scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(-5.6f, 0.0f, 4.2f), 180.0f));
     scene.props.push_back(Prop("PROP_PUDDLE", Vec3(-2.0f, 0.02f, 6.2f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PUDDLE", Vec3(3.2f, 0.02f, 4.4f), 30.0f, 1.2f, 0xFFFFFF, false));
@@ -346,7 +346,7 @@ SceneDef BuildExterior()
     scene.props.push_back(Prop("PROP_BOX_A", Vec3(6.5f, 0.0f, 7.8f), 24.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_BOX_B", Vec3(6.1f, 0.0f, 8.4f), -8.0f, 0.9f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_BOX_C", Vec3(-6.75f, 0.0f, 9.4f), 12.0f, 0.95f, 0xFFFFFF, false));
-    scene.props.push_back(Prop("PROP_TARP", Vec3(-4.6f, 0.02f, 6.4f), 14.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_TARP", Vec3(-4.9f, 0.02f, 11.8f), 14.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_SHOP_SIGN", Vec3(3.4f, 0.15f, 0.9f), 24.0f));
     scene.props.push_back(Prop("PROP_AC", Vec3(6.45f, 3.06f, 6.4f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PLANT", Vec3(-2.7f, 0.15f, 0.95f), 0.0f, 1.0f, 0xFFFFFF, false));
@@ -358,7 +358,7 @@ SceneDef BuildExterior()
     scene.lights.push_back(Light(Vec3(2.5f, 2.55f, 0.9f), 0xFF2F7A, 1.6f, 7.5f, 0.55f));
     scene.lights.push_back(Light(Vec3(5.2f, 3.7f, 10.15f), 0xFFD8A0, 1.5f, 9.5f));
     scene.lights.push_back(Light(Vec3(-5.6f, 3.7f, 4.95f), 0xFFD8A0, 1.2f, 8.0f));
-    scene.lights.push_back(Light(Vec3(-4.3f, 0.8f, 8.6f), 0xFFC46B, 0.8f, 4.5f));
+    scene.lights.push_back(Light(Vec3(-4.0f, 0.8f, 4.3f), 0xFFC46B, 0.9f, 4.8f));
     scene.lights.push_back(Light(Vec3(6.1f, 1.4f, 5.4f), 0x6AC8E0, 1.1f, 5.0f));
     scene.lights.push_back(Light(Vec3(-4.9f, 1.9f, 0.6f), 0xFFB066, 0.9f, 4.0f));
     scene.lights.push_back(Light(Vec3(5.4f, 1.9f, 0.6f), 0xFFB066, 0.9f, 4.0f));
@@ -367,13 +367,13 @@ SceneDef BuildExterior()
         Interact("bar_entrance", Vec3(0.6f, 1.2f, 0.85f), 1.7f,
                  "[E] 进入余烬酒吧"));
     scene.interactions.push_back(
-        Interact("car", Vec3(-4.15f, 1.1f, 9.4f), 2.2f, "[E] 上车前往铁港"));
+        Interact("car", Vec3(-3.2f, 1.1f, 4.3f), 2.2f, "[E] 上车前往铁港"));
     scene.interactions.push_back(
         Interact("street_sign", Vec3(2.2f, 1.3f, 0.9f), 1.9f, "[E] 看看招牌"));
 
     scene.cameras.push_back(CameraZone(
-        Vec3(-7.0f, 0.0f, 0.0f), Vec3(7.0f, 4.0f, 14.0f),
-        Vec3(-1.4f, 1.9f, 12.4f), Vec3(-5.3f, 0.8f, 9.4f), 46.0f));
+        Vec3(-7.0f, 0.0f, 0.0f), Vec3(7.0f, 4.6f, 14.0f),
+        Vec3(0.4f, 4.05f, 13.2f), Vec3(0.1f, 0.95f, 3.2f), 54.0f));
     return scene;
 }
 

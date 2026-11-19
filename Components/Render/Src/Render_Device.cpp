@@ -798,39 +798,43 @@ float4 PSMain(VSOutput input) : SV_TARGET
     float fade = uParams.z;
     float glitch = uParams.w;
 
-    float aberration = 0.0012 + glitch * 0.004;
-    float2 dir = normalize(centered + float2(0.0001, 0.0001)) * aberration;
-    float3 color;
-    color.r = uTexture.Sample(uSampler, uv + dir).r;
-    color.g = uTexture.Sample(uSampler, uv).g;
-    color.b = uTexture.Sample(uSampler, uv - dir).b;
-
+    // 色差只在故障状态出现；平时保持画面锐利（常驻色差会把所有边缘染色发糊）。
+    float3 color = uTexture.Sample(uSampler, uv).rgb;
     if (glitch > 0.001)
     {
+        float aberration = glitch * 0.005;
+        float2 dir = normalize(centered + float2(0.0001, 0.0001)) * aberration;
+        color.r = uTexture.Sample(uSampler, uv + dir).r;
+        color.b = uTexture.Sample(uSampler, uv - dir).b;
+
         float slice = floor(uv.y * 32.0);
         float offset = (frac(sin(slice * 12.9898 + floor(time * 12.0)) * 43758.5453) - 0.5) * 0.03 * glitch;
         float3 shifted = uTexture.Sample(uSampler, uv + float2(offset, 0.0)).rgb;
-        color = lerp(color, shifted, 0.7);
+        color = lerp(color, shifted, 0.6);
     }
 
     int2 pixel = int2(uv * uResolution.xy);
-    // 抖动按“逻辑像素”分块：高分辨率下每块覆盖 pixelScale×pixelScale 个物理像素，
-    // 这样读起来是有意的复古色阶，而不是细碎噪点。
+    // 抖动只用于压掉暗部渐变的色带：亮部保持干净，避免整屏细碎噪点。
     float pixelScale = max(1.0, uResolution.z);
     int2 cell = int2(float2(pixel) / pixelScale);
     float threshold = Bayer4(cell.x, cell.y);
-    const float levels = 40.0;
-    color = floor(color * levels + threshold) / levels;
+    const float levels = 96.0;
+    float3 dithered = floor(color * levels + threshold) / levels;
+    float3 clean = floor(color * levels) / levels;
+    float luma = dot(color, float3(0.299, 0.587, 0.114));
+    float ditherWeight = saturate(1.0 - luma * 1.6);
+    color = lerp(clean, dithered, ditherWeight * 0.65);
 
+    // 扫描线压到极轻，只在纯色区域留一点 CRT 暗示。
     float rows = uResolution.y / pixelScale;
-    float scan = 0.96 + 0.04 * sin(uv.y * rows * 6.28318);
+    float scan = 0.985 + 0.015 * sin(uv.y * rows * 6.28318);
     color *= scan;
 
-    float vig = smoothstep(0.92, 0.28, length(centered * float2(1.08, 1.0)));
-    color *= lerp(0.70, 1.0, vig);
+    float vig = smoothstep(0.95, 0.30, length(centered * float2(1.05, 1.0)));
+    color *= lerp(0.86, 1.0, vig);
 
     float grain = Hash21(float2(cell) + floor(time * 24.0)) - 0.5;
-    color += grain * 0.010;
+    color += grain * 0.004;
 
     color = lerp(color, float3(0.46, 0.05, 0.07), damage * 0.5);
     color = lerp(color, float3(0.0, 0.0, 0.0), fade);

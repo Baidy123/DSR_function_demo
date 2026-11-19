@@ -48,13 +48,18 @@ constexpr int MEDKIT_HEAL = 40;
 constexpr float PLAYER_INVULNERABLE_TIME = 0.45f;
 
 /** @brief 相机跟随玩家的比例（0 为完全固定，1 为完全跟随）。 */
-constexpr float CAMERA_FOLLOW_RATIO = 0.55f;
+constexpr float CAMERA_FOLLOW_RATIO = 0.42f;
 
 /** @brief 相机跟随位移的上限（米）。 */
-constexpr float CAMERA_FOLLOW_LIMIT = 2.6f;
+constexpr float CAMERA_FOLLOW_LIMIT = 1.7f;
 
-/** @brief 相机注视点向玩家靠拢的比例。 */
-constexpr float CAMERA_TARGET_BIAS = 0.55f;
+/**
+ * @brief 相机注视点向玩家靠拢的比例。
+ *
+ * 取值不能太大：注视点被强行拉到玩家身上会让预置机位的构图完全失效，
+ * 画面会一直“甩”向角色，显得别扭。
+ */
+constexpr float CAMERA_TARGET_BIAS = 0.22f;
 
 /** @brief 停止射击后仍举枪的时间（秒），让静止姿态自然下垂。 */
 constexpr float AIM_HOLD_TIME = 1.35f;
