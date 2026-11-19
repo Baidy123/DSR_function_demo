@@ -469,3 +469,63 @@ surface emissive
 cyl 0 0.1 0.3 0.14 0.12 0.02 10
 endpart
 endmesh
+
+mesh PROP_BAR_CABINET
+part body pivot 0 0 0
+# 吧台后的矮柜：柜体 + 台面 + 两扇带把手与玻璃的柜门 + 上方酒瓶。
+mat 0x3A2A1E
+pattern 2
+surface wood
+uvscale 1.6
+box 0 0.42 0 0.90 0.42 0.28
+# 台面（深色石材，稍外挑）
+mat 0x24282D
+pattern 0
+surface polished
+uvscale 1.6
+box 0 0.86 0 0.95 0.035 0.32
+# 柜门：门框 + 深色玻璃芯
+mat 0x4A3826
+pattern 2
+surface wood
+uvscale 1.8
+box -0.44 0.40 0.285 0.40 0.34 0.012
+box 0.44 0.40 0.285 0.40 0.34 0.012
+mat 0x1B2A31
+pattern 9
+surface glass
+uvscale 1.0
+box -0.44 0.42 0.293 0.34 0.26 0.006
+box 0.44 0.42 0.293 0.34 0.26 0.006
+# 门把手与合页
+mat 0x9AA5B0
+pattern 28
+surface chrome
+uvscale 3.0
+box -0.09 0.40 0.30 0.016 0.06 0.014
+box 0.09 0.40 0.30 0.016 0.06 0.014
+# 柜脚与踢脚
+mat 0x1E1611
+pattern 0
+surface rubber
+uvscale 2.0
+box 0 0.03 0 0.88 0.03 0.26
+# 台面上的酒杯与酒瓶
+mat 0xBFD0CE
+pattern 0
+surface glass
+uvscale 2.0
+cyl 0.55 0.895 0.06 0.045 0.05 0.10 8
+mat 0x2E4A2C
+pattern 0
+surface glass
+uvscale 2.0
+cyl -0.62 0.895 -0.05 0.045 0.018 0.24 8
+cyl -0.62 1.135 -0.05 0.018 0.016 0.08 8
+mat 0xC8A860
+pattern 8
+surface paper
+uvscale 4.0
+box -0.62 1.04 -0.05 0.046 0.05 0.046
+endpart
+endmesh

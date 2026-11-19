@@ -310,9 +310,8 @@ void GameUI::DrawHUD(const Player& player, const Inventory& inventory,
                 : Color(0.42f, 0.46f, 0.50f, 0.35f));
     DrawIcon(0, 392.0f, cardY + 12.0f, 12.0f,
              armed ? Rgba(230, 190, 100) : Rgba(120, 130, 140));
-    Text(armed ? "手枪" : "空手", 408.0f, cardY + 12.0f, 10, 40,
+    Text(armed ? "手枪" : "空手", 408.0f, cardY + 12.0f, 10, 60,
          armed ? BONE : DIM);
-    Text("滚轮", 444.0f, cardY + 13.0f, 8, 32, DIM);
 
     // ---- 状态提示（单行，放在卡片上方）----
     std::string status;
@@ -324,9 +323,6 @@ void GameUI::DrawHUD(const Player& player, const Inventory& inventory,
     } else if (hpRatio < 0.3f) {
         status = "生命危险";
         statusColor = RED;
-    } else if (inventory.hasGear && player.slot == WeaponSlot::FISTS) {
-        status = "空手：左键近战（滚轮切枪）";
-        statusColor = DIM;
     } else if (!inventory.hasGear) {
         status = "尚未装备武器";
         statusColor = DIM;

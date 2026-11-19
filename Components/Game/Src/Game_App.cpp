@@ -230,9 +230,7 @@ void GameApp::LoadScene(SceneId id, Vec3 spawn, float yawDegrees)
     m_camera.target = m_camera.current;
     m_cameraStart = m_camera.current;
     m_cameraTarget = m_camera.current;
-    UpdateCameraMatrices(m_camera,
-                         static_cast<float>(INTERNAL_WIDTH) /
-                             static_cast<float>(INTERNAL_HEIGHT));
+    UpdateCameraMatrices(m_camera, m_device.AspectRatio());
 
     if (m_scene.rain) {
         InitRain();
@@ -414,15 +412,39 @@ void GameApp::UpdateTitle(float dt)
     m_camera.current.eye.x += std::sin(m_time * 0.13f) * 0.35f;
     m_camera.current.eye.y += std::sin(m_time * 0.21f) * 0.10f;
     m_camera.current.target.x += std::sin(m_time * 0.17f) * 0.18f;
-    UpdateCameraMatrices(m_camera,
-                         static_cast<float>(INTERNAL_WIDTH) /
-                             static_cast<float>(INTERNAL_HEIGHT));
+    UpdateCameraMatrices(m_camera, m_device.AspectRatio());
     m_audio.SetCombat(false);
 }
 
-Vec3 GameApp::ScreenRayDirection(Vec2 screen) const
+float GameApp::GroundHeightAt(const Vec3& position, float currentY) const
 {
-    const CameraPose& pose = m_camera.current;
+    // 非实心块既承载地面，也可以充当台阶与平台：只要顶面不高于
+    // 当前脚底 + STEP_HEIGHT，就允许站上去。
+    const float reachable = currentY + STEP_HEIGHT;
+    float best = 0.0f;
+    for (const RoomBlock& block : m_scene.blocks) {
+        if (block.solid) {
+            continue;
+        }
+        const float top = block.center.y + block.half.y;
+        if (top <= 0.001f || top > reachable || top <= best) {
+            continue;
+        }
+        if (position.x < block.center.x - block.half.x ||
+            position.x > block.center.x + block.half.x) {
+            continue;
+        }
+        if (position.z < block.center.z - block.half.z ||
+            position.z > block.center.z + block.half.z) {
+            continue;
+        }
+        best = top;
+    }
+    return best;
+}
+
+Vec3 GameApp::ScreenRayDirection(Vec2 screen) const
+{    const CameraPose& pose = m_camera.current;
     const Vec3 forward = Normalize(pose.target - pose.eye);
     Vec3 right = Cross(pose.up, forward);
     if (Length(right) < 0.001f) {
@@ -436,8 +458,7 @@ Vec3 GameApp::ScreenRayDirection(Vec2 screen) const
     const float ndcY =
         1.0f - (screen.y / static_cast<float>(UI_HEIGHT)) * 2.0f;
     const float tanHalf = std::tan(pose.fovDegrees * PI / 180.0f * 0.5f);
-    const float aspect = static_cast<float>(INTERNAL_WIDTH) /
-                         static_cast<float>(INTERNAL_HEIGHT);
+    const float aspect = m_device.AspectRatio();
     const Vec3 direction = forward + right * (ndcX * tanHalf * aspect) +
                            up * (ndcY * tanHalf);
     return Normalize(direction);
@@ -491,12 +512,11 @@ void GameApp::UpdatePlaying(float dt)
     }
     const int wheel = input.WheelDelta();
     if (wheel != 0 && !m_player.reloading && !m_player.usingMedkit) {
+        // 只在 HUD 的武器槽区域反映切换，不再弹 toast，避免遮挡视野。
         if (m_player.slot == WeaponSlot::PISTOL) {
             m_player.slot = WeaponSlot::FISTS;
-            AddToast("空手：左键近战", DIM);
         } else if (m_inventory.hasGear) {
             m_player.slot = WeaponSlot::PISTOL;
-            AddToast("手枪：左键射击，R 换弹", BONE);
         }
     }
     m_player.aiming = m_player.slot == WeaponSlot::PISTOL &&
@@ -544,6 +564,17 @@ void GameApp::UpdatePlaying(float dt)
         // 停下时缓慢把身体转回瞄准方向，避免突然甩头。
         m_player.facing =
             MoveTowardsAngle(m_player.facing, m_player.yaw, dt * 2.2f);
+    }
+
+    // 地形高度：人行道、台阶与平台都是可站立表面，脚底平滑贴合。
+    {
+        const float ground = GroundHeightAt(m_player.position, m_player.position.y);
+        if (ground > m_player.position.y) {
+            m_player.position.y = ground;
+        } else {
+            m_player.position.y =
+                MoveTowards(m_player.position.y, ground, dt * 4.5f);
+        }
     }
 
     m_player.fireCooldown = std::max(0.0f, m_player.fireCooldown - dt);
@@ -1270,9 +1301,7 @@ void GameApp::UpdateCamera(float dt)
     CameraRuntime applied = m_camera;
     applied.current.eye += m_camera.shakeOffset;
     applied.current.target += m_camera.shakeOffset * 0.5f;
-    UpdateCameraMatrices(applied,
-                         static_cast<float>(INTERNAL_WIDTH) /
-                             static_cast<float>(INTERNAL_HEIGHT));
+    UpdateCameraMatrices(applied, m_device.AspectRatio());
     m_camera.view = applied.view;
     m_camera.projection = applied.projection;
     m_camera.viewProjection = applied.viewProjection;
@@ -2069,9 +2098,7 @@ void GameApp::DebugSetTitleMode()
     m_renderer.LoadScene(m_scene, m_collision);
     m_lights = m_scene.lights;
     m_camera.current = m_scene.cameras.front().pose;
-    UpdateCameraMatrices(m_camera,
-                         static_cast<float>(INTERNAL_WIDTH) /
-                             static_cast<float>(INTERNAL_HEIGHT));
+    UpdateCameraMatrices(m_camera, m_device.AspectRatio());
     m_mode = GameMode::TITLE;
 }
 

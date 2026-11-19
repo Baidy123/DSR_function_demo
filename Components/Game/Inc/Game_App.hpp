@@ -174,6 +174,14 @@ private:
 
     Vec3 ScreenRayDirection(Vec2 screen) const;
     Vec3 AimPointFromMouse(Vec2 mouse) const;
+
+    /**
+     * @brief 查询某点可站立的表面高度（用于楼梯、人行道等高低落差）。
+     * @param [IN] position 世界坐标（只看 XZ）。
+     * @param [IN] currentY 当前脚底高度，用于限制可迈上的台阶。
+     * @return 可站立高度；没有可用表面时返回 0。
+     */
+    float GroundHeightAt(const Vec3& position, float currentY) const;
     bool HasLineOfSight(const Vec3& from, const Vec3& to) const;
     const InteractDef* NearestInteract(float& outDistance) const;
     bool ObjectiveWorldPosition(Vec3& out) const;

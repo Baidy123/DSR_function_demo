@@ -44,7 +44,7 @@ flowchart LR
     C --> D[EndScene3D]
     D --> E[SpriteBatch<br/>辉光 / 雨 / HUD / 文字（深度禁用）]
     E --> F[RunPostPass<br/>抖动 + 扫描线 + 暗角 + 颗粒 + 色差]
-    F --> G[Present<br/>整数倍放大 + 黑边]
+    F --> G[Present<br/>按宽高比铺满窗口]
 ```
 
 要点：
@@ -52,8 +52,10 @@ flowchart LR
 1. `m_currentTarget` 记录当前渲染目标；`BeginScene3D` 按其尺寸设置视口（头像 RT 依赖这一点）。
 2. `SpriteBatch::Flush` 每次绑定：输入布局、顶点/索引缓冲、VS/PS、常量缓冲、SRV、采样器、混合状态、光栅状态、**禁用深度的深度模板状态**。缺一不可。
 3. 后处理在独立的 `m_capture` RT 上进行；`CaptureOffscreen` 读回该 RT 并写 BMP。
-4. 所有尺寸以 `INTERNAL_WIDTH/HEIGHT`（720×405）为准；UI 逻辑坐标固定 480×270，
-   但字符纹理与精灵按窗口像素密度重建，因此界面是高清的、场景是低清的。
+4. 3D 目标尺寸跟随窗口客户区（`CreateInternalTargets` 用窗口尺寸建立 RT，`Resize` 时重建）；
+   透视矩阵使用实际宽高比。`INTERNAL_WIDTH/HEIGHT` 只作为参考基准。
+5. 字体纹理与精灵同样按窗口像素密度重建，因此场景与界面都是高清的；
+   “复古”只体现在模型面数、色块与后处理风格上。
 
 ---
 

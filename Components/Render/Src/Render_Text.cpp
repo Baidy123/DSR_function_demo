@@ -131,7 +131,7 @@ const TextBlock* TextRenderer::Get(const std::string& text, int px, int maxWidth
         return nullptr;
     }
     if (maxWidth <= 0) {
-        maxWidth = INTERNAL_WIDTH;
+        maxWidth = UI_WIDTH;
     }
     if (px <= 0) {
         px = 12;

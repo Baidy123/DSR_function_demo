@@ -157,14 +157,40 @@ SceneDef BuildExterior()
     scene.playerSpawn = Vec3(0.6f, 0.0f, 8.6f);
     scene.playerYawDegrees = 180.0f;
 
-    // ---- 地面：沥青路面 + 人行道 + 路缘 ----
-    scene.blocks.push_back(Block(Vec3(0.0f, -0.1f, 7.0f),
-                                 Vec3(7.0f, 0.1f, 7.2f), 0x252B35, 6, false,
+    // ---- 地面：沥青车行道 + 抬高的人行道 + 路缘石 ----
+    // 车行道（沥青，低反光）
+    scene.blocks.push_back(Block(Vec3(0.0f, -0.1f, 8.35f),
+                                 Vec3(7.0f, 0.1f, 5.95f), 0x232831, 23, false,
                                  Mat(SurfaceMaterial::RUBBER)));
-    scene.blocks.push_back(Block(Vec3(0.0f, 0.02f, 0.9f),
-                                 Vec3(7.0f, 0.03f, 1.05f), 0x3B4048, 10, false));
-    scene.blocks.push_back(Block(Vec3(0.0f, 0.06f, 2.0f),
-                                 Vec3(7.0f, 0.05f, 0.07f), 0x4C525A, 6, false));
+    // 人行道（抬高 0.15 m，可站立；方砖）
+    scene.blocks.push_back(Block(Vec3(0.0f, 0.075f, 1.0f),
+                                 Vec3(7.0f, 0.075f, 1.0f), 0x3F454D, 24, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    // 路缘石
+    scene.blocks.push_back(Block(Vec3(0.0f, 0.075f, 2.02f),
+                                 Vec3(7.0f, 0.075f, 0.05f), 0x5A6068, 0, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    // 门前两级矮台阶，从人行道下到车行道
+    scene.blocks.push_back(Block(Vec3(0.6f, 0.05f, 2.35f),
+                                 Vec3(1.4f, 0.05f, 0.24f), 0x4A5058, 26, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    scene.blocks.push_back(Block(Vec3(0.6f, 0.10f, 2.12f),
+                                 Vec3(1.35f, 0.05f, 0.12f), 0x4F555D, 26, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    // 街心排水沟与井盖
+    scene.blocks.push_back(Block(Vec3(0.0f, 0.005f, 2.6f),
+                                 Vec3(7.0f, 0.012f, 0.16f), 0x2A2F37, 26, false,
+                                 Mat(SurfaceMaterial::METAL_MATTE)));
+    scene.blocks.push_back(Block(Vec3(-2.2f, 0.005f, 6.4f),
+                                 Vec3(0.32f, 0.014f, 0.32f), 0x33383F, 26, false,
+                                 Mat(SurfaceMaterial::METAL_MATTE)));
+    // 车道中线（磨损的黄漆）
+    for (int i = 0; i < 4; ++i) {
+        scene.blocks.push_back(Block(
+            Vec3(0.0f, 0.005f, 4.4f + static_cast<float>(i) * 2.6f),
+            Vec3(0.07f, 0.012f, 0.7f), 0x9A7C2E, 0, false,
+            Mat(SurfaceMaterial::PLASTIC)));
+    }
 
     // ---- 酒吧外墙：砖墙 + 石质墙裙 + 门洞 + 两扇临街橱窗 ----
     // 墙体被门洞与窗洞切开，窗洞里放「窗内景 + 玻璃」，从街上能看见吧台暖光。
@@ -317,12 +343,13 @@ SceneDef BuildExterior()
     scene.props.push_back(Prop("PROP_BOLLARD", Vec3(-6.4f, 0.0f, 2.35f), 0.0f));
     scene.props.push_back(Prop("PROP_BOLLARD", Vec3(3.9f, 0.0f, 2.35f), 0.0f));
     scene.props.push_back(Prop("PROP_CRATE_STACK", Vec3(-6.5f, 0.0f, 6.4f), -12.0f));
-    scene.props.push_back(Prop("PROP_BOX", Vec3(6.5f, 0.0f, 7.8f), 24.0f, 1.0f, 0xFFFFFF, false));
-    scene.props.push_back(Prop("PROP_BOX", Vec3(6.1f, 0.0f, 8.4f), -8.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOX_A", Vec3(6.5f, 0.0f, 7.8f), 24.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOX_B", Vec3(6.1f, 0.0f, 8.4f), -8.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOX_C", Vec3(-6.75f, 0.0f, 9.4f), 12.0f, 0.95f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_TARP", Vec3(-4.6f, 0.02f, 6.4f), 14.0f, 1.0f, 0xFFFFFF, false));
-    scene.props.push_back(Prop("PROP_SHOP_SIGN", Vec3(3.4f, 0.0f, 0.9f), 24.0f));
+    scene.props.push_back(Prop("PROP_SHOP_SIGN", Vec3(3.4f, 0.15f, 0.9f), 24.0f));
     scene.props.push_back(Prop("PROP_AC", Vec3(6.45f, 3.06f, 6.4f), 0.0f, 1.0f, 0xFFFFFF, false));
-    scene.props.push_back(Prop("PROP_PLANT", Vec3(-2.7f, 0.0f, 0.95f), 0.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_PLANT", Vec3(-2.7f, 0.15f, 0.95f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_FIRE_EXT", Vec3(1.95f, 1.02f, 0.06f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PIPE", Vec3(-6.85f, 0.0f, 12.6f), 0.0f, 1.0f, 0xFFFFFF, false));
 
@@ -346,7 +373,7 @@ SceneDef BuildExterior()
 
     scene.cameras.push_back(CameraZone(
         Vec3(-7.0f, 0.0f, 0.0f), Vec3(7.0f, 4.0f, 14.0f),
-        Vec3(4.2f, 3.35f, 12.1f), Vec3(0.3f, 1.25f, 4.4f), 58.0f));
+        Vec3(-1.4f, 1.9f, 12.4f), Vec3(-5.3f, 0.8f, 9.4f), 46.0f));
     return scene;
 }
 
@@ -610,18 +637,20 @@ SceneDef BuildHarbor()
     scene.fogNear = 7.0f;
     scene.fogFar = 34.0f;
     scene.fogDensity = 0.58f;
-    scene.ambient = ColorFromHex(0x566073);
+    scene.ambient = ColorFromHex(0x3C4553);
     scene.rain = false;
     scene.outdoor = false;
     scene.playerSpawn = Vec3(-11.0f, 0.0f, 7.0f);
     scene.playerYawDegrees = 90.0f;
 
     // ---- 地面与屋顶 ----
+    // 水泥地坪：大块浇筑分缝 + 磨损，避免整片纯色地板。
     scene.blocks.push_back(Block(Vec3(0.0f, -0.1f, 0.0f),
-                                 Vec3(12.0f, 0.1f, 10.0f), 0x363C45, 6, false,
+                                 Vec3(12.0f, 0.1f, 10.0f), 0x363C45, 24, false,
                                  Mat(SurfaceMaterial::PLASTER)));
+    // 屋顶：拼板而非密集筋条，远景不会闪烁成摩尔纹。
     scene.blocks.push_back(Block(Vec3(0.0f, 6.0f, 0.0f),
-                                 Vec3(12.0f, 0.1f, 10.0f), 0x23282E, 3, false,
+                                 Vec3(12.0f, 0.1f, 10.0f), 0x262C33, 16, false,
                                  Mat(SurfaceMaterial::METAL_MATTE)));
     // 地面导向标线
     for (int i = -1; i <= 1; i += 2) {
@@ -673,13 +702,40 @@ SceneDef BuildHarbor()
     scene.props.push_back(Prop("PROP_CONTAINER", Vec3(5.4f, 0.0f, -6.6f), 8.0f));
     scene.props.push_back(Prop("PROP_CONTAINER", Vec3(8.4f, 0.0f, 4.6f), 90.0f));
     scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-8.4f, 0.0f, -6.2f), 0.0f, 1.0f, 0x9AA3AD));
+    // 集装箱底部的接触阴影：紧贴箱体轮廓，把大体积物体“压”在地面上。
+    for (const Vec3& spot :
+         {Vec3(-6.5f, 0.0f, -6.4f), Vec3(5.4f, 0.0f, -6.6f),
+          Vec3(8.4f, 0.0f, 4.6f), Vec3(-8.4f, 0.0f, -6.2f)}) {
+        const bool rotated = spot.x > 7.0f;
+        const float hx = rotated ? 1.22f : 2.96f;
+        const float hz = rotated ? 2.96f : 1.22f;
+        scene.blocks.push_back(Block(Vec3(spot.x, 0.006f, spot.z),
+                                     Vec3(hx, 0.006f, hz), 0x171C23, 0, false,
+                                     Mat(SurfaceMaterial::RUBBER)));
+    }
+
+    // ---- 装卸月台：抬高 0.5 m，配两级台阶，形成可站立的高低落差 ----
+    scene.blocks.push_back(Block(Vec3(11.05f, 0.25f, -3.5f),
+                                 Vec3(0.95f, 0.25f, 2.6f), 0x454C55, 26, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    scene.blocks.push_back(Block(Vec3(9.95f, 0.165f, -3.5f),
+                                 Vec3(0.18f, 0.165f, 2.6f), 0x4E555E, 26, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    scene.blocks.push_back(Block(Vec3(9.66f, 0.085f, -3.5f),
+                                 Vec3(0.14f, 0.085f, 2.6f), 0x565D66, 26, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    // 月台边缘的警示条与护角
+    scene.blocks.push_back(Block(Vec3(10.12f, 0.505f, -3.5f),
+                                 Vec3(0.06f, 0.012f, 2.55f), 0xB0902E, 19, false,
+                                 Mat(SurfaceMaterial::PLASTIC)));
     scene.props.push_back(Prop("PROP_CRATE_L", Vec3(-4.2f, 0.0f, 3.4f), 16.0f));
     scene.props.push_back(Prop("PROP_CRATE_L", Vec3(-3.9f, 0.0f, 5.4f), -8.0f));
     scene.props.push_back(Prop("PROP_CRATE_S", Vec3(-2.4f, 0.0f, 4.4f), 22.0f));
     scene.props.push_back(Prop("PROP_CRATE_L", Vec3(5.0f, 0.0f, 3.0f), 4.0f));
     scene.props.push_back(Prop("PROP_CRATE_S", Vec3(6.4f, 0.0f, 4.2f), -18.0f));
     scene.props.push_back(Prop("PROP_CRATE_L", Vec3(2.6f, 0.0f, 6.6f), 12.0f));
-    scene.props.push_back(Prop("PROP_BOX", Vec3(-1.0f, 0.0f, 5.6f), 8.0f));
+    scene.props.push_back(Prop("PROP_BOX_A", Vec3(-1.0f, 0.0f, 5.6f), 8.0f));
+    scene.props.push_back(Prop("PROP_BOX_C", Vec3(-1.6f, 0.0f, 6.3f), -22.0f, 0.92f));
     scene.props.push_back(Prop("PROP_CRATE_PLASTIC", Vec3(-1.4f, 0.0f, 4.6f), -12.0f));
 
     // ---- 货架、油桶、工作台等 ----
@@ -692,7 +748,8 @@ SceneDef BuildHarbor()
     scene.props.push_back(Prop("PROP_WORKBENCH", Vec3(-10.0f, 0.0f, 1.6f), 90.0f));
     scene.props.push_back(Prop("PROP_CABLE_SPOOL", Vec3(8.8f, 0.0f, -3.4f), 0.0f));
     scene.props.push_back(Prop("PROP_CARDBOARD_PILE", Vec3(6.8f, 0.0f, -8.6f), -6.0f));
-    scene.props.push_back(Prop("PROP_BOX", Vec3(4.6f, 0.0f, -8.5f), 12.0f));
+    scene.props.push_back(Prop("PROP_BOX_B", Vec3(4.6f, 0.0f, -8.5f), 12.0f));
+    scene.props.push_back(Prop("PROP_BOX_C", Vec3(4.1f, 0.0f, -7.9f), -28.0f, 0.9f));
     scene.props.push_back(Prop("PROP_HAZARD_BARRIER", Vec3(3.2f, 0.0f, 4.0f), 90.0f));
     scene.props.push_back(Prop("PROP_HAZARD_BARRIER", Vec3(-3.4f, 0.0f, -3.4f), 18.0f));
     scene.props.push_back(Prop("PROP_TARP", Vec3(-7.8f, 0.02f, 6.4f), 24.0f, 1.0f, 0xFFFFFF, false));
@@ -714,9 +771,9 @@ SceneDef BuildHarbor()
     scene.props.push_back(Prop("PROP_CONE", Vec3(1.8f, 0.0f, 8.2f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_CONE", Vec3(2.4f, 0.0f, 8.0f), 12.0f, 1.0f, 0xFFFFFF, false));
 
-    scene.lights.push_back(Light(Vec3(-6.0f, 4.7f, 0.0f), 0xFFB266, 2.4f, 14.0f, 0.25f));
-    scene.lights.push_back(Light(Vec3(0.0f, 4.7f, -2.0f), 0xFFC98C, 2.3f, 14.0f, 0.18f));
-    scene.lights.push_back(Light(Vec3(6.0f, 4.7f, 1.5f), 0xFFB266, 2.3f, 14.0f, 0.22f));
+    scene.lights.push_back(Light(Vec3(-6.0f, 4.7f, 0.0f), 0xFFB266, 1.7f, 13.0f, 0.25f));
+    scene.lights.push_back(Light(Vec3(0.0f, 4.7f, -2.0f), 0xFFC98C, 1.6f, 13.0f, 0.18f));
+    scene.lights.push_back(Light(Vec3(6.0f, 4.7f, 1.5f), 0xFFB266, 1.6f, 13.0f, 0.22f));
     scene.lights.push_back(Light(Vec3(-11.0f, 3.0f, 6.5f), 0xE0B478, 1.3f, 10.0f));
     scene.lights.push_back(Light(Vec3(11.0f, 3.0f, 6.5f), 0xE0B478, 1.3f, 10.0f));
     scene.lights.push_back(Light(Vec3(11.0f, 2.8f, 0.0f), 0xFF2440, 0.0f, 9.0f, 0.0f));

@@ -6,10 +6,14 @@
 
 namespace fc {
 
-/** @brief 3D 内部渲染宽度（像素）；低清多面体风格的基础分辨率。 */
+/** @brief 3D 渲染目标的参考高度（像素）。
+ *
+ * 实际目标尺寸跟随窗口客户区（见 `RenderDevice::CreateInternalTargets`），
+ * 这两个常量只用于按比例换算细节尺度、旧界面逻辑与截图默认尺寸。
+ */
 constexpr int INTERNAL_WIDTH = 720;
 
-/** @brief 3D 内部渲染高度（像素）。 */
+/** @brief 3D 渲染目标的参考高度（像素）。 */
 constexpr int INTERNAL_HEIGHT = 405;
 
 /** @brief UI 逻辑坐标宽度；UI 层按屏幕像素密度高清渲染。 */
@@ -92,7 +96,13 @@ enum class SurfacePattern : int {
     HAZARD = 19,    ///< 警示斜条。
     RIVETS = 20,    ///< 装甲板倒角与螺栓。
     CURTAIN = 21,   ///< 帘布竖向褶皱。
-    STONE = 22      ///< 粗石砌块。
+    STONE = 22,     ///< 粗石砌块。
+    ASPHALT = 23,   ///< 沥青路面：细骨料与浅色补丁。
+    PAVING = 24,    ///< 人行道方砖：大块拼缝与磨损。
+    COBBLE = 25,    ///< 小方石/卵石路面。
+    GRATE = 26,     ///< 金属格栅与排水沟。
+    TILESMALL = 27, ///< 小规格瓷砖：酒吧前区与厨房。
+    CHROME_TRIM = 28///< 镀铬饰条：窄条高光。
 };
 
 /**
@@ -113,7 +123,8 @@ enum class SurfaceMaterial : int {
     CERAMIC = 8,        ///< 陶瓷/搪瓷：宽高光。
     RUBBER = 9,         ///< 橡胶/沥青：微粗糙。
     LIQUID = 10,        ///< 积水/液体：镜面反射。
-    EMISSIVE = 11       ///< 自发光表面。
+    EMISSIVE = 11,      ///< 自发光表面。
+    TINTED = 12         ///< 镀膜玻璃（车窗）：底色极暗，只有小范围高光。
 };
 
 /**

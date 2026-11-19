@@ -291,10 +291,51 @@ void MeshBuilder::AddPlane(const Vec3& center, float halfX, float halfZ,
     }
 }
 
+void MeshBuilder::AddDisc(const Vec3& center, float radius, float halfWidth,
+                          int segments, int axis)
+{
+    segments = ClampInt(segments, 3, 48);
+    Vec3 direction;
+    Vec3 u;
+    Vec3 v;
+    if (axis == 0) {
+        direction = Vec3(1.0f, 0.0f, 0.0f);
+        u = Vec3(0.0f, 0.0f, 1.0f);
+        v = Vec3(0.0f, 1.0f, 0.0f);
+    } else if (axis == 2) {
+        direction = Vec3(0.0f, 0.0f, 1.0f);
+        u = Vec3(1.0f, 0.0f, 0.0f);
+        v = Vec3(0.0f, 1.0f, 0.0f);
+    } else {
+        direction = Vec3(0.0f, 1.0f, 0.0f);
+        u = Vec3(1.0f, 0.0f, 0.0f);
+        v = Vec3(0.0f, 0.0f, 1.0f);
+    }
+    const Vec3 back = center - direction * halfWidth;
+    const Vec3 front = center + direction * halfWidth;
+    const float step = 2.0f * PI / static_cast<float>(segments);
+
+    auto ring = [&](const Vec3& base, float angle) {
+        return base + (u * std::cos(angle) + v * std::sin(angle)) * radius;
+    };
+
+    for (int i = 0; i < segments; ++i) {
+        const float a0 = static_cast<float>(i) * step;
+        const float a1 = static_cast<float>(i + 1) * step;
+        const Vec3 b0 = ring(back, a0);
+        const Vec3 b1 = ring(back, a1);
+        const Vec3 f0 = ring(front, a0);
+        const Vec3 f1 = ring(front, a1);
+        // 侧面 + 两端封盖，全部双面，避免从任意角度看到缺面。
+        AddQuad(b0, b1, f1, f0, true);
+        AddTriangle(back, b1, b0, true);
+        AddTriangle(front, f0, f1, true);
+    }
+}
+
 void MeshBuilder::AddWall(const Vec3& center, float halfWidth, float halfHeight,
                           float yaw)
-{
-    const Vec3 right(std::cos(yaw) * halfWidth, 0.0f,
+{    const Vec3 right(std::cos(yaw) * halfWidth, 0.0f,
                      -std::sin(yaw) * halfWidth);
     const Vec3 up(0.0f, halfHeight, 0.0f);
     const Vec3 p0 = center - right - up;
@@ -373,6 +414,8 @@ bool ParseSurfaceName(const std::string& key, int& material)
         material = static_cast<int>(M::LIQUID);
     } else if (key == "emissive" || key == "lamp") {
         material = static_cast<int>(M::EMISSIVE);
+    } else if (key == "tint" || key == "tinted") {
+        material = static_cast<int>(M::TINTED);
     } else {
         return false;
     }
@@ -556,7 +599,19 @@ int ParseMeshText(const std::string& text, std::vector<MeshData>& out)
             builder.AddSphere(Vec3(cx, cy, cz), radius, segments, rings);
             continue;
         }
-        if (command == "plane") {
+        if (command == "disc") {
+            float cx = 0.0f;
+            float cy = 0.0f;
+            float cz = 0.0f;
+            float radius = 0.5f;
+            float halfWidth = 0.1f;
+            int segments = 12;
+            int axis = 1;
+            tokens >> cx >> cy >> cz >> radius >> halfWidth >> segments >> axis;
+            ensurePart();
+            builder.AddDisc(Vec3(cx, cy, cz), radius, halfWidth, segments, axis);
+            continue;
+        }        if (command == "plane") {
             float cx = 0.0f;
             float cy = 0.0f;
             float cz = 0.0f;

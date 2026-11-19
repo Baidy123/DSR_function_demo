@@ -91,9 +91,46 @@ float Noise2(float2 p)
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
-float3 ApplyPattern(float3 base, float2 uv, float pattern)
+/**
+ * @brief 图案的空间频率（每米大约重复多少次），用于细节 LOD。
+ * @param [IN] pattern 图案编号。
+ * @return 频率。
+ */
+float PatternFrequency(float pattern)
 {
-    if (pattern < 0.5)
+    if (pattern < 0.5) return 0.0;
+    if (pattern < 1.5) return 4.2;   // 砖
+    if (pattern < 2.5) return 6.5;   // 木
+    if (pattern < 3.5) return 9.0;   // 金属筋
+    if (pattern < 4.5) return 4.0;   // 锈
+    if (pattern < 5.5) return 70.0;  // 织物
+    if (pattern < 6.5) return 9.0;   // 混凝土
+    if (pattern < 7.5) return 9.0;   // 纸箱
+    if (pattern < 8.5) return 24.0;  // 纸张
+    if (pattern < 9.5) return 34.0;  // 玻璃条纹
+    if (pattern < 10.5) return 5.0;  // 瓷砖
+    if (pattern < 11.5) return 4.0;  // 棋盘
+    if (pattern < 12.5) return 70.0; // 皮革
+    if (pattern < 13.5) return 42.0; // 橡胶
+    if (pattern < 14.5) return 0.0;  // 自发光
+    if (pattern < 15.5) return 7.0;  // 瓦楞
+    if (pattern < 16.5) return 4.0;  // 金属拼板
+    if (pattern < 17.5) return 6.0;  // 木桶
+    if (pattern < 18.5) return 58.0; // 地毯
+    if (pattern < 19.5) return 3.7;  // 警示条
+    if (pattern < 20.5) return 2.4;  // 装甲板
+    if (pattern < 21.5) return 21.0; // 帘布
+    if (pattern < 22.5) return 2.8;  // 粗石
+    if (pattern < 23.5) return 42.0; // 沥青
+    if (pattern < 24.5) return 1.5;  // 人行道砖
+    if (pattern < 25.5) return 3.2;  // 小方石
+    if (pattern < 26.5) return 16.0; // 格栅
+    if (pattern < 27.5) return 9.0;  // 小瓷砖
+    return 3.0;                       // 镀铬饰条
+}
+
+float3 ApplyPattern(float3 base, float2 uv, float pattern)
+{    if (pattern < 0.5)
     {
         return base;
     }
@@ -289,6 +326,63 @@ float3 ApplyPattern(float3 base, float2 uv, float pattern)
         float n = Noise2(uv * 11.0) * 0.6 + Noise2(uv * 31.0) * 0.4;
         return base * (0.72 + 0.44 * n) * (1.0 - 0.44 * saturate(mortar));
     }
+    if (pattern < 23.5)
+    {
+        // 沥青：细骨料 + 少量浅色补丁与裂纹，不追求大块起伏。
+        float grain = Noise2(uv * 42.0) * 0.55 + Noise2(uv * 110.0) * 0.45;
+        float3 c = base * (0.86 + 0.26 * grain);
+        float patch = smoothstep(0.62, 0.86, Noise2(uv * 1.6));
+        c = lerp(c, c * 1.28 + 0.02, patch * 0.55);
+        float crack = 1.0 - smoothstep(0.0, 0.012, abs(Noise2(uv * 3.2) - 0.5));
+        c *= 1.0 - 0.22 * crack;
+        return c;
+    }
+    if (pattern < 24.5)
+    {
+        // 人行道方砖：两块一组的拼缝 + 边角磨损。
+        float2 g = uv * float2(0.75, 1.5);
+        float2 f = frac(g);
+        float seam = step(f.x, 0.02) + step(f.y, 0.03);
+        float wear = Noise2(uv * 22.0) * 0.5 + Noise2(uv * 6.0) * 0.5;
+        float3 c = base * (0.90 + 0.18 * wear);
+        c = lerp(c, c * 1.10, smoothstep(0.55, 0.95, Noise2(uv * 2.1)));
+        return c * (1.0 - 0.34 * saturate(seam));
+    }
+    if (pattern < 25.5)
+    {
+        // 小方石路面：错缝排列。
+        float2 g = uv * float2(3.2, 3.2);
+        float row = floor(g.y);
+        g.x += frac(row * 0.5);
+        float2 f = frac(g);
+        float gap = step(f.x, 0.10) + step(f.y, 0.12);
+        float n = Noise2(uv * 18.0) * 0.6 + Noise2(uv * 44.0) * 0.4;
+        return base * (0.74 + 0.40 * n) * (1.0 - 0.40 * saturate(gap));
+    }
+    if (pattern < 26.5)
+    {
+        // 金属格栅：横条 + 纵向连杆，缝隙压暗。
+        float bar = step(0.34, frac(uv.y * 16.0));
+        float rib = step(0.86, frac(uv.x * 5.0));
+        float3 c = base * (0.28 + 0.72 * bar);
+        c += base * rib * 0.30;
+        return c * (0.92 + 0.08 * Noise2(uv * 20.0));
+    }
+    if (pattern < 27.5)
+    {
+        // 小规格瓷砖：密缝 + 局部高光。
+        float2 g = uv * 9.0;
+        float2 d = min(frac(g), 1.0 - frac(g));
+        float seam = smoothstep(0.10, 0.0, min(d.x, d.y));
+        float gloss = smoothstep(0.5, 1.0, Noise2(uv * 4.0));
+        return base * (0.88 + 0.20 * gloss) * (1.0 - 0.30 * seam);
+    }
+    if (pattern < 28.5)
+    {
+        // 镀铬饰条：窄条 + 强反光。
+        float3 c = base * (1.0 + 0.25 * smoothstep(0.35, 0.5, frac(uv.y * 3.0)));
+        return c;
+    }
     return base;
 }
 
@@ -325,7 +419,7 @@ float PatternHeight(float2 uv, float pattern)
     if (pattern < 7.5)
     {
         // 布料 / 混凝土 / 纸箱：只有很浅的起伏。
-        return 0.5 + 0.3 * (Noise2(uv * 9.0) - 0.5);
+        return 0.5 + 0.12 * (Noise2(uv * 9.0) - 0.5);
     }
     if (pattern < 10.5)
     {
@@ -373,6 +467,35 @@ float PatternHeight(float2 uv, float pattern)
         float2 f = frac(g);
         float mortar = step(f.x, 0.05) + step(f.y, 0.09);
         return 0.5 + 0.34 * (Noise2(uv * 11.0) - 0.5) - 0.42 * saturate(mortar);
+    }
+    if (pattern < 23.5)
+    {
+        // 沥青：几乎平整，只保留极细的骨料起伏。
+        return 0.5 + 0.05 * (Noise2(uv * 48.0) - 0.5);
+    }
+    if (pattern < 24.5)
+    {
+        float2 f = frac(uv * float2(0.75, 1.5));
+        float seam = step(f.x, 0.02) + step(f.y, 0.03);
+        return 0.5 - 0.34 * saturate(seam);
+    }
+    if (pattern < 25.5)
+    {
+        float2 g = uv * float2(3.2, 3.2);
+        float row = floor(g.y);
+        g.x += frac(row * 0.5);
+        float2 f = frac(g);
+        float gap = step(f.x, 0.10) + step(f.y, 0.12);
+        return 0.5 - 0.30 * saturate(gap);
+    }
+    if (pattern < 26.5)
+    {
+        return 0.25 + 0.7 * step(0.34, frac(uv.y * 16.0));
+    }
+    if (pattern < 27.5)
+    {
+        float2 d = min(frac(uv * 9.0), 1.0 - frac(uv * 9.0));
+        return 0.5 - 0.28 * smoothstep(0.10, 0.0, min(d.x, d.y));
     }
     return 0.5;
 }
@@ -426,7 +549,8 @@ float3 BumpNormal(float3 N, float2 uv, float pattern, float strength)
  */
 float MaterialBump(float material)
 {
-    if (material < 0.5) return 0.16;
+    // 平坦的砂浆/混凝土只保留极轻微的起伏，否则大面积地面会出现“水波”。
+    if (material < 0.5) return 0.05;
     if (material < 1.5) return 0.52;
     if (material < 2.5) return 0.60;
     if (material < 3.5) return 0.34;
@@ -467,8 +591,8 @@ SurfaceParams GetSurface(float material)
     }
     else if (material < 2.5)     // 哑光金属
     {
-        s.power = 26.0;  s.specular = 0.34; s.metalness = 0.55;
-        s.diffuse = 0.92; s.env = 0.34;
+        s.power = 30.0;  s.specular = 0.24; s.metalness = 0.55;
+        s.diffuse = 0.86; s.env = 0.20;
     }
     else if (material < 3.5)     // 抛光金属（黄铜/镀铬）
     {
@@ -512,10 +636,15 @@ SurfaceParams GetSurface(float material)
         s.power = 260.0; s.specular = 1.50; s.metalness = 0.0;
         s.diffuse = 0.62; s.env = 0.45;
     }
-    else                         // 自发光
+    else if (material < 11.5)    // 自发光
     {
         s.power = 10.0;  s.specular = 0.05; s.metalness = 0.0;
         s.diffuse = 1.00; s.env = 0.05;
+    }
+    else                         // 镀膜玻璃（车窗）
+    {
+        s.power = 180.0; s.specular = 0.95; s.metalness = 0.0;
+        s.diffuse = 0.30; s.env = 0.10;
     }
     return s;
 }
@@ -527,9 +656,13 @@ float4 PSMain(VSOutput input) : SV_TARGET
 
     const float2 uv = input.uv;
 
-    // 细节 LOD：掠射角或远景下高频条纹会剧烈闪烁，按像素脚印淡出细节。
+    // 细节 LOD：按图案自身的空间频率计算像素脚印。
+    // UV 以米为单位烘焙，所以「每米重复次数」越高的图案越需要提早淡出，
+    // 否则远处的瓦楞/砖缝会变成剧烈的摩尔纹。
     const float2 footprint = fwidth(uv);
-    const float detail = saturate(1.0 - max(footprint.x, footprint.y) * 4.0);
+    const float frequency = PatternFrequency(input.pattern);
+    const float detail =
+        saturate(1.0 - max(footprint.x, footprint.y) * frequency * 3.0);
 
     const float3 baseColor = input.color * uTint.rgb;
     const float3 patternColor = ApplyPattern(baseColor, uv, input.pattern);
@@ -593,7 +726,8 @@ float4 PSMain(VSOutput input) : SV_TARGET
     color += rim * uAmbient.rgb * 0.45;
 
     // 图案 14 与材质 11 表示自发光表面（霓虹、屏幕、灯罩）。
-    float emissive = (input.pattern > 13.5 || input.material > 10.5) ? 0.85 : 0.0;
+    float emissive = (input.pattern > 13.5 ||
+                      (input.material > 10.5 && input.material < 11.5)) ? 0.85 : 0.0;
     color += albedo * emissive;
     color += uEmission.rgb * (0.55 + 0.45 * ndv);
 
@@ -680,18 +814,23 @@ float4 PSMain(VSOutput input) : SV_TARGET
     }
 
     int2 pixel = int2(uv * uResolution.xy);
-    float threshold = Bayer4(pixel.x, pixel.y);
-    const float levels = 24.0;
+    // 抖动按“逻辑像素”分块：高分辨率下每块覆盖 pixelScale×pixelScale 个物理像素，
+    // 这样读起来是有意的复古色阶，而不是细碎噪点。
+    float pixelScale = max(1.0, uResolution.z);
+    int2 cell = int2(float2(pixel) / pixelScale);
+    float threshold = Bayer4(cell.x, cell.y);
+    const float levels = 40.0;
     color = floor(color * levels + threshold) / levels;
 
-    float scan = 0.93 + 0.07 * sin(uv.y * uResolution.y * 6.28318);
+    float rows = uResolution.y / pixelScale;
+    float scan = 0.96 + 0.04 * sin(uv.y * rows * 6.28318);
     color *= scan;
 
     float vig = smoothstep(0.92, 0.28, length(centered * float2(1.08, 1.0)));
-    color *= lerp(0.62, 1.0, vig);
+    color *= lerp(0.70, 1.0, vig);
 
-    float grain = Hash21(float2(pixel) + floor(time * 60.0)) - 0.5;
-    color += grain * 0.022;
+    float grain = Hash21(float2(cell) + floor(time * 24.0)) - 0.5;
+    color += grain * 0.010;
 
     color = lerp(color, float3(0.46, 0.05, 0.07), damage * 0.5);
     color = lerp(color, float3(0.0, 0.0, 0.0), fade);
@@ -1138,7 +1277,12 @@ bool RenderDevice::CreateStates()
 
 bool RenderDevice::CreateInternalTargets()
 {
-    return CreateRenderTarget(INTERNAL_WIDTH, INTERNAL_HEIGHT, true, m_internal);
+    // 3D 直接按窗口像素渲染，不再放大低分辨率图像，因此细节不会被拉糊。
+    int width = m_windowWidth > 0 ? m_windowWidth : WINDOW_WIDTH;
+    int height = m_windowHeight > 0 ? m_windowHeight : WINDOW_HEIGHT;
+    width = std::max(320, std::min(width, 4096));
+    height = std::max(180, std::min(height, 4096));
+    return CreateRenderTarget(width, height, true, m_internal);
 }
 
 bool RenderDevice::CreateRenderTarget(int width, int height, bool withDepth,
@@ -1260,22 +1404,38 @@ void RenderDevice::BeginOverlay()
         RunPostPass(m_capture.rtv.Get(), 0, 0, m_capture.width, m_capture.height);
         viewport.Width = static_cast<float>(m_capture.width);
         viewport.Height = static_cast<float>(m_capture.height);
-        m_overlayScale = static_cast<float>(m_capture.width) /
+        const float sx = static_cast<float>(m_capture.width) /
                          static_cast<float>(UI_WIDTH);
-        m_overlayOffset = Vec2();
+        const float sy = static_cast<float>(m_capture.height) /
+                         static_cast<float>(UI_HEIGHT);
+        m_overlayScale = std::min(sx, sy);
+        m_overlayOffset = Vec2((static_cast<float>(m_capture.width) -
+                                static_cast<float>(UI_WIDTH) * m_overlayScale) *
+                                   0.5f,
+                               (static_cast<float>(m_capture.height) -
+                                static_cast<float>(UI_HEIGHT) * m_overlayScale) *
+                                   0.5f);
         m_overlayTarget = Vec2(static_cast<float>(m_capture.width),
                                static_cast<float>(m_capture.height));
     } else {
         m_context->ClearRenderTargetView(m_backBufferRTV.Get(), clear);
-        RunPostPass(m_backBufferRTV.Get(),
-                    static_cast<int>(m_letterbox.x),
-                    static_cast<int>(m_letterbox.y),
-                    static_cast<int>(m_letterbox.w),
-                    static_cast<int>(m_letterbox.h));
+        // 后处理与 3D 目标 1:1 输出，铺满整个窗口。
+        RunPostPass(m_backBufferRTV.Get(), 0, 0, m_windowWidth,
+                    m_windowHeight);
         viewport.Width = static_cast<float>(m_windowWidth);
         viewport.Height = static_cast<float>(m_windowHeight);
-        m_overlayScale = m_letterbox.w / static_cast<float>(UI_WIDTH);
-        m_overlayOffset = Vec2(m_letterbox.x, m_letterbox.y);
+        // UI 保持 16:9 比例居中，不随窗口拉伸。
+        const float sx = static_cast<float>(m_windowWidth) /
+                         static_cast<float>(UI_WIDTH);
+        const float sy = static_cast<float>(m_windowHeight) /
+                         static_cast<float>(UI_HEIGHT);
+        m_overlayScale = std::min(sx, sy);
+        m_overlayOffset = Vec2((static_cast<float>(m_windowWidth) -
+                                static_cast<float>(UI_WIDTH) * m_overlayScale) *
+                                   0.5f,
+                               (static_cast<float>(m_windowHeight) -
+                                static_cast<float>(UI_HEIGHT) * m_overlayScale) *
+                                   0.5f);
         m_overlayTarget = Vec2(static_cast<float>(m_windowWidth),
                                static_cast<float>(m_windowHeight));
     }
@@ -1455,8 +1615,12 @@ bool RenderDevice::RunPostPass(ID3D11RenderTargetView* target, int vpX, int vpY,
     m_context->RSSetViewports(1, &viewport);
 
     PostConstants constants = {};
-    constants.resolution[0] = static_cast<float>(INTERNAL_WIDTH);
-    constants.resolution[1] = static_cast<float>(INTERNAL_HEIGHT);
+    constants.resolution[0] = static_cast<float>(m_internal.width);
+    constants.resolution[1] = static_cast<float>(m_internal.height);
+    // 后处理的抖动/扇描线按“逻辑像素”而非物理像素计算，
+    // 否则高分辨率下会变成细碎噪点而不是美术风格。
+    constants.resolution[2] = std::max(1.0f, PixelScale());
+    constants.resolution[3] = 0.0f;
     constants.params[0] = m_postTime;
     constants.params[1] = m_postDamage;
     constants.params[2] = m_postFade;
@@ -1540,8 +1704,8 @@ bool RenderDevice::CaptureOffscreen(const std::string& path)
 
 void RenderDevice::EnsureCaptureTarget()
 {
-    const int width = INTERNAL_WIDTH * (m_scale > 0 ? m_scale : 1);
-    const int height = INTERNAL_HEIGHT * (m_scale > 0 ? m_scale : 1);
+    const int width = std::max(320, std::min(m_windowWidth, 4096));
+    const int height = std::max(180, std::min(m_windowHeight, 4096));
     if (m_capture.rtv != nullptr && m_capture.width == width &&
         m_capture.height == height) {
         return;
@@ -1565,6 +1729,8 @@ bool RenderDevice::Resize(int width, int height)
     }
     m_windowWidth = width;
     m_windowHeight = height;
+    // 内部目标会被重建，先断开可能存在的悬空引用。
+    m_currentTarget = nullptr;
     m_backBufferRTV.Reset();
     m_backBuffer.Reset();
     if (FAILED(m_swapChain->ResizeBuffers(0, static_cast<UINT>(width),
@@ -1574,6 +1740,9 @@ bool RenderDevice::Resize(int width, int height)
         return false;
     }
     if (!CreateBackBufferViews()) {
+        return false;
+    }
+    if (!CreateInternalTargets()) {
         return false;
     }
     UpdateLetterbox();

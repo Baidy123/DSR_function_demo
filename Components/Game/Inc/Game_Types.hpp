@@ -20,6 +20,9 @@ constexpr float PLAYER_RUN_SPEED = 4.4f;
 /** @brief 玩家碰撞半径（米）。 */
 constexpr float PLAYER_RADIUS = 0.28f;
 
+/** @brief 可以自动迈上的最大台阶高度（米）；超过视为墙。 */
+constexpr float STEP_HEIGHT = 0.34f;
+
 /** @brief 玩家生命上限。 */
 constexpr int PLAYER_MAX_HP = 100;
 

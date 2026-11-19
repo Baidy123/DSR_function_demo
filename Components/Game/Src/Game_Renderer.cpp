@@ -165,7 +165,8 @@ void GameRenderer::DrawShadow(const Vec3& position, float radius, float alpha)
         return;
     }
     const Mat4 world = Mat4::Scale(Vec3(radius, 1.0f, radius)) *
-                       Mat4::Translation(Vec3(position.x, 0.021f, position.z));
+                       Mat4::Translation(
+                           Vec3(position.x, position.y + 0.021f, position.z));
     m_device->DrawMesh(*m_shadowMesh, world,
                        Color(1.0f, 1.0f, 1.0f, alpha),
                        Color(0.0f, 0.0f, 0.0f, 0.0f), true);

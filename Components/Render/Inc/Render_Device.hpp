@@ -263,6 +263,26 @@ public:
     int Scale() const { return m_scale; }
     int WindowWidth() const { return m_windowWidth; }
     int WindowHeight() const { return m_windowHeight; }
+    /** @brief 3D 渲染目标宽度（等于窗口客户区宽度）。 */
+    int RenderWidth() const { return m_internal.width; }
+    /** @brief 3D 渲染目标高度（等于窗口客户区高度）。 */
+    int RenderHeight() const { return m_internal.height; }
+    /** @brief 渲染目标宽高比；用于透视矩阵。 */
+    float AspectRatio() const
+    {
+        return m_internal.height > 0
+                   ? static_cast<float>(m_internal.width) /
+                         static_cast<float>(m_internal.height)
+                   : 16.0f / 9.0f;
+    }
+    /** @brief 当前像素/逻辑像素的比例，用于后处理细节缩放。 */
+    float PixelScale() const
+    {
+        return m_internal.height > 0
+                   ? static_cast<float>(m_internal.height) /
+                         static_cast<float>(INTERNAL_HEIGHT)
+                   : 1.0f;
+    }
     const RectF& Letterbox() const { return m_letterbox; }
     bool IsReady() const { return m_device != nullptr; }
 

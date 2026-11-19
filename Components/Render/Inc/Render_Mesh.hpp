@@ -154,6 +154,17 @@ public:
     void AddSphere(const Vec3& center, float radius, int segments, int rings);
 
     /**
+     * @brief 添加圆盘/短圆柱，可选轴向（用于车轮、管道、按钮）。
+     * @param [IN] center 中心。
+     * @param [IN] radius 半径。
+     * @param [IN] halfWidth 沿轴向的半厚度。
+     * @param [IN] segments 侧面分段。
+     * @param [IN] axis 轴向：0=X、1=Y、2=Z。
+     */
+    void AddDisc(const Vec3& center, float radius, float halfWidth, int segments,
+                 int axis);
+
+    /**
      * @brief 添加水平面片。
      * @param [IN] center 中心。
      * @param [IN] halfX X 半长。

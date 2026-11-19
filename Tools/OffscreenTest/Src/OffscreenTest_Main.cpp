@@ -62,6 +62,9 @@ struct Options {
     int frames = offscreen::DEFAULT_FRAMES;
     bool endingWait = false;
     bool flow = false;
+    bool hasPlayer = false;
+    float playerX = 0.0f;
+    float playerZ = 0.0f;
 };
 
 bool ParseInt(const char* text, int& value)
@@ -93,6 +96,10 @@ Options ParseOptions(int argc, char** argv)
             options.meshes = argv[++i];
         } else if (arg == "--pose" && i + 1 < argc) {
             options.pose = argv[++i];
+        } else if (arg == "--player" && i + 2 < argc) {
+            options.playerX = static_cast<float>(std::atof(argv[++i]));
+            options.playerZ = static_cast<float>(std::atof(argv[++i]));
+            options.hasPlayer = true;
         } else if (arg == "--frames" && i + 1 < argc) {
             ParseInt(argv[++i], options.frames);
         } else if (arg == "--choice" && i + 1 < argc) {
@@ -297,6 +304,9 @@ int main(int argc, char** argv)
     }
 
     ApplyView(app, options);
+    if (options.hasPlayer) {
+        app.DebugSetPlayerPosition(options.playerX, options.playerZ);
+    }
     if (options.pose == "aim") {
         app.DebugSetAimPose(true);
     } else if (options.pose == "melee") {
