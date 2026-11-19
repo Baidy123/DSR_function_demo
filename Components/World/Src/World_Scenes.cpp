@@ -191,6 +191,41 @@ SceneDef BuildExterior()
             Vec3(0.07f, 0.012f, 0.7f), 0x9A7C2E, 0, false,
             Mat(SurfaceMaterial::PLASTIC)));
     }
+    // 斑马线：横向的白条，给街道一个“路口”的暗示。
+    for (int i = 0; i < 9; ++i) {
+        scene.blocks.push_back(Block(
+            Vec3(-3.6f + static_cast<float>(i) * 0.9f, 0.006f, 6.4f),
+            Vec3(0.28f, 0.012f, 0.9f), 0xB9BEC4, 0, false,
+            Mat(SurfaceMaterial::PLASTIC)));
+    }
+    // 路缘排水格栅
+    for (int i = 0; i < 3; ++i) {
+        scene.blocks.push_back(Block(
+            Vec3(-4.6f + static_cast<float>(i) * 4.6f, 0.008f, 2.28f),
+            Vec3(0.34f, 0.014f, 0.16f), 0x4C5661, 26, false,
+            Mat(SurfaceMaterial::METAL_MATTE)));
+    }
+    // 西端巷口：抬高的平台 + 斜坡，制造第一种高低落差。
+    scene.blocks.push_back(Block(Vec3(-6.0f, 0.14f, 8.7f),
+                                 Vec3(1.05f, 0.14f, 1.5f), 0x3B414A, 24, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    scene.blocks.push_back(Block(Vec3(-4.86f, 0.07f, 8.7f),
+                                 Vec3(0.09f, 0.07f, 1.5f), 0x454C55, 24, false,
+                                 Mat(SurfaceMaterial::PLASTER)));
+    // 巷口围栏
+    for (int i = 0; i < 3; ++i) {
+        scene.blocks.push_back(Block(
+            Vec3(-6.95f, 0.85f, 7.35f + static_cast<float>(i) * 0.85f),
+            Vec3(0.05f, 0.62f, 0.05f), 0x3A4046, 3, true,
+            Mat(SurfaceMaterial::METAL_MATTE)));
+    }
+    // 人行道沿街的花岗岩花坛（可站立的小平台）
+    for (int i = 0; i < 2; ++i) {
+        const float x = -6.1f + static_cast<float>(i) * 12.2f;
+        scene.blocks.push_back(Block(Vec3(x, 0.28f, 0.55f),
+                                     Vec3(0.55f, 0.28f, 0.42f), 0x5A6068, 22,
+                                     true, Mat(SurfaceMaterial::PLASTER)));
+    }
 
     // ---- 酒吧外墙：砖墙 + 石质墙裙 + 门洞 + 两扇临街橱窗 ----
     // 墙体被门洞与窗洞切开，窗洞里放「窗内景 + 玻璃」，从街上能看见吧台暖光。
@@ -329,6 +364,10 @@ SceneDef BuildExterior()
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(0.6f, 0.0f, -0.05f), 0.0f, 1.0f, 0xFFFFFF, false));
     // 车沿路边纵向停放，位于画面右侧、完整可见且不堵住街道。
     scene.props.push_back(Prop("PROP_CAR", Vec3(-4.6f, 0.0f, 4.3f), 92.0f));
+    // 车身接触阴影：把 4 米长的车压在地面上。
+    scene.blocks.push_back(Block(Vec3(-4.6f, 0.007f, 4.3f),
+                                 Vec3(2.00f, 0.007f, 0.76f), 0x1B2129, 0, false,
+                                 Mat(SurfaceMaterial::RUBBER)));
     scene.props.push_back(Prop("PROP_BIN", Vec3(5.5f, 0.0f, 2.6f), 12.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(6.1f, 0.0f, 3.3f), -20.0f));
     scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(5.4f, 0.0f, 12.2f), 0.0f));
@@ -698,21 +737,10 @@ SceneDef BuildHarbor()
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(-11.9f, 0.0f, 7.0f), 90.0f, 1.0f, 0xFFFFFF, false));
 
     // ---- 集装箱与货堆 ----
-    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-6.5f, 0.0f, -6.4f), 0.0f));
-    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(5.4f, 0.0f, -6.6f), 8.0f));
-    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(8.4f, 0.0f, 4.6f), 90.0f));
-    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-8.4f, 0.0f, -6.2f), 0.0f, 1.0f, 0x9AA3AD));
-    // 集装箱底部的接触阴影：紧贴箱体轮廓，把大体积物体“压”在地面上。
-    for (const Vec3& spot :
-         {Vec3(-6.5f, 0.0f, -6.4f), Vec3(5.4f, 0.0f, -6.6f),
-          Vec3(8.4f, 0.0f, 4.6f), Vec3(-8.4f, 0.0f, -6.2f)}) {
-        const bool rotated = spot.x > 7.0f;
-        const float hx = rotated ? 1.22f : 2.96f;
-        const float hz = rotated ? 2.96f : 1.22f;
-        scene.blocks.push_back(Block(Vec3(spot.x, 0.006f, spot.z),
-                                     Vec3(hx, 0.006f, hz), 0x171C23, 0, false,
-                                     Mat(SurfaceMaterial::RUBBER)));
-    }
+    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-6.5f, 0.0f, -6.4f), 0.0f, 1.0f, 0x8FA8C4));
+    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(5.4f, 0.0f, -6.6f), 8.0f, 1.0f, 0xC09068));
+    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(8.4f, 0.0f, 4.6f), 90.0f, 1.0f, 0x8FA890));
+    scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-8.4f, 0.0f, -6.2f), 0.0f, 1.0f, 0xB8A090));
 
     // ---- 装卸月台：抬高 0.5 m，配两级台阶，形成可站立的高低落差 ----
     scene.blocks.push_back(Block(Vec3(11.05f, 0.25f, -3.5f),
@@ -774,7 +802,8 @@ SceneDef BuildHarbor()
     scene.lights.push_back(Light(Vec3(-6.0f, 4.7f, 0.0f), 0xFFB266, 1.7f, 13.0f, 0.25f));
     scene.lights.push_back(Light(Vec3(0.0f, 4.7f, -2.0f), 0xFFC98C, 1.6f, 13.0f, 0.18f));
     scene.lights.push_back(Light(Vec3(6.0f, 4.7f, 1.5f), 0xFFB266, 1.6f, 13.0f, 0.22f));
-    scene.lights.push_back(Light(Vec3(-11.0f, 3.0f, 6.5f), 0xE0B478, 1.3f, 10.0f));
+    scene.lights.push_back(Light(Vec3(-11.0f, 3.0f, 6.5f), 0xE0B478, 1.5f, 11.0f));
+    scene.lights.push_back(Light(Vec3(0.0f, 4.4f, -7.5f), 0xFFC080, 1.4f, 12.0f));
     scene.lights.push_back(Light(Vec3(11.0f, 3.0f, 6.5f), 0xE0B478, 1.3f, 10.0f));
     scene.lights.push_back(Light(Vec3(11.0f, 2.8f, 0.0f), 0xFF2440, 0.0f, 9.0f, 0.0f));
 

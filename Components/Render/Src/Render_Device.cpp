@@ -328,13 +328,15 @@ float3 ApplyPattern(float3 base, float2 uv, float pattern)
     }
     if (pattern < 23.5)
     {
-        // 沥青：细骨料 + 少量浅色补丁与裂纹，不追求大块起伏。
-        float grain = Noise2(uv * 42.0) * 0.55 + Noise2(uv * 110.0) * 0.45;
-        float3 c = base * (0.86 + 0.26 * grain);
-        float patch = smoothstep(0.62, 0.86, Noise2(uv * 1.6));
-        c = lerp(c, c * 1.28 + 0.02, patch * 0.55);
-        float crack = 1.0 - smoothstep(0.0, 0.012, abs(Noise2(uv * 3.2) - 0.5));
-        c *= 1.0 - 0.22 * crack;
+        // 沥青：细骨料 + 浅色补丁 + 车辙湿痕，远看也要有层次。
+        float grain = Noise2(uv * 42.0) * 0.50 + Noise2(uv * 110.0) * 0.50;
+        float3 c = base * (0.78 + 0.42 * grain);
+        float patch = smoothstep(0.58, 0.84, Noise2(uv * 1.6));
+        c = lerp(c, c * 1.34 + 0.03, patch * 0.60);
+        float track = smoothstep(0.40, 0.50, abs(frac(uv.x * 0.27) - 0.5));
+        c *= 1.0 - 0.14 * track;
+        float crack = 1.0 - smoothstep(0.0, 0.014, abs(Noise2(uv * 3.2) - 0.5));
+        c *= 1.0 - 0.28 * crack;
         return c;
     }
     if (pattern < 24.5)

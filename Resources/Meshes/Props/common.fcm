@@ -184,21 +184,21 @@ endmesh
 
 mesh PROP_PUDDLE
 part body pivot 0 0 0
-mat 0x121C26
+# 积水用几块不规则的深色圆盘叠出来，靠灯光高光表现「湿」，
+# 而不是一整片浅灰色平板。
+mat 0x16222E
 pattern 0
 surface liquid
-plane 0 0.012 0 1.2 0.8
-mat 0x1E3540
+disc 0 0.012 0 0.92 0.006 16 1
+disc 0.52 0.013 0.40 0.52 0.005 14 1
+disc -0.48 0.013 -0.28 0.44 0.005 14 1
+mat 0x1E2C3A
 pattern 0
 surface liquid
-plane 0 0.016 0 0.7 0.45
-mat 0x8FB6C2
-pattern 0
-surface liquid
-plane 0 0.02 -0.05 0.18 0.1
+disc 0.12 0.015 -0.18 0.40 0.004 12 1
+disc -0.30 0.015 0.34 0.26 0.004 10 1
 endpart
 endmesh
-
 mesh PROP_DOOR_FRAME
 part body pivot 0 0 0
 mat 0x2A1C18
