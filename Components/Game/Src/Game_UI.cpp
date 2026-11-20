@@ -378,7 +378,9 @@ void GameUI::DrawDialogue(const DialogueController& dialogue, bool cinematic,
     const int optionsHeight = optionCount > 0 ? 6 + optionCount * 16 : 0;
     float boxHeight = 34.0f + static_cast<float>(textHeight) +
                       static_cast<float>(optionsHeight) + 10.0f;
-    boxHeight = Clamp(boxHeight, 82.0f, 172.0f);
+    // 没有选项时不必为选项区留白；有头像时至少要容纳 56px 头像 + 内边距。
+    const float minHeight = hasPortrait ? 78.0f : 46.0f;
+    boxHeight = Clamp(boxHeight, minHeight, 172.0f);
     const float boxBottom = cinematic ? 254.0f : 264.0f;
     const float boxY = boxBottom - boxHeight;
     const float boxX = 6.0f;
@@ -514,43 +516,43 @@ void GameUI::DrawJournal(const Player& player, const Inventory& inventory,
 {
     m_device->Batch().DrawTexture(m_device->White(), 0.0f, 0.0f, 480.0f, 270.0f,
                                   Rgba(0, 0, 0, 165));
-    Panel(RectF(26.0f, 14.0f, 428.0f, 242.0f), PANEL_FILL, PANEL_BORDER);
-    Text("任务日志", 42.0f, 24.0f, 14, 200, CYAN);
+    Panel(RectF(26.0f, 12.0f, 428.0f, 246.0f), PANEL_FILL, PANEL_BORDER);
+    Text("任务日志", 42.0f, 22.0f, 14, 200, CYAN);
 
-    Text("主线", 42.0f, 46.0f, 9, 100, AMBER);
-    Text(MainObjective(quest), 42.0f, 57.0f, 11, 396, BONE);
+    Text("主线", 42.0f, 44.0f, 9, 100, AMBER);
+    Text(MainObjective(quest), 42.0f, 55.0f, 11, 396, BONE);
     if (IsSideQuestVisible(quest)) {
-        Text("支线", 42.0f, 80.0f, 9, 100, CYAN);
-        Text(SideObjective(quest), 42.0f, 91.0f, 11, 396, Rgba(150, 210, 205));
+        Text("支线", 42.0f, 76.0f, 9, 100, CYAN);
+        Text(SideObjective(quest), 42.0f, 87.0f, 11, 396, Rgba(150, 210, 205));
     }
 
-    m_device->Batch().DrawTexture(m_device->White(), 42.0f, 116.0f, 388.0f, 1.0f,
+    m_device->Batch().DrawTexture(m_device->White(), 42.0f, 110.0f, 388.0f, 1.0f,
                                   Rgba(57, 224, 208, 60));
-    Text("随身物品", 42.0f, 124.0f, 11, 160, AMBER);
-    Text("信用点：" + std::to_string(inventory.money), 42.0f, 142.0f, 10, 200,
+    Text("随身物品", 42.0f, 117.0f, 11, 160, AMBER);
+    Text("信用点：" + std::to_string(inventory.money), 42.0f, 134.0f, 10, 200,
          Rgba(240, 205, 120));
     Text("9mm 弹药：" + std::to_string(inventory.ammoMag) + " / " +
              std::to_string(inventory.ammoReserve),
-         42.0f, 156.0f, 10, 240, BONE);
-    Text("医疗包：" + std::to_string(inventory.medkits), 42.0f, 170.0f, 10, 200,
+         42.0f, 148.0f, 10, 240, BONE);
+    Text("医疗包：" + std::to_string(inventory.medkits), 42.0f, 162.0f, 10, 200,
          BONE);
     Text(inventory.hasCargo ? "货物：大姐头的箱子（已携带）" : "货物：尚未取得",
-         42.0f, 184.0f, 10, 320,
+         42.0f, 176.0f, 10, 320,
          inventory.hasCargo ? Rgba(150, 210, 205) : DIM);
     Text(inventory.hasPart ? "旧零件：点唱机唱针组件" : "旧零件：未找到",
-         42.0f, 198.0f, 10, 320,
+         42.0f, 190.0f, 10, 320,
          inventory.hasPart ? Rgba(150, 210, 205) : DIM);
 
-    m_device->Batch().DrawTexture(m_device->White(), 42.0f, 216.0f, 388.0f, 1.0f,
+    m_device->Batch().DrawTexture(m_device->White(), 42.0f, 208.0f, 388.0f, 1.0f,
                                   Rgba(57, 224, 208, 60));
-    Text("操作", 42.0f, 222.0f, 9, 100, DIM);
-    Text("WASD 移动   Shift 奔跑   鼠标瞄准   左键射击", 42.0f, 234.0f, 9, 396,
+    Text("操作", 42.0f, 214.0f, 9, 100, DIM);
+    Text("WASD 移动   Shift 奔跑   鼠标瞄准   左键射击", 42.0f, 226.0f, 9, 396,
          BONE);
-    Text("R 装填   E 交互   F 医疗包   Tab 日志   M 静音", 42.0f, 246.0f, 9,
+    Text("R 装填   E 交互   F 医疗包   Tab 日志   M 静音", 42.0f, 238.0f, 9,
          396, BONE);
     Text("生命 " + std::to_string(player.hp) + " / " +
              std::to_string(PLAYER_MAX_HP),
-         360.0f, 124.0f, 10, 80, DIM);
+         360.0f, 117.0f, 10, 80, DIM);
 }
 
 void GameUI::DrawTitle(float time, bool muted)
@@ -569,7 +571,7 @@ void GameUI::DrawTitle(float time, bool muted)
                  Color(1.0f, 0.75f, 0.35f, blink));
     TextCentered("WASD 移动 · 鼠标瞄准 · E 交互 · M 静音", 240.0f, 226.0f, 9,
                  420, DIM);
-    TextCentered("固定机位 · 低分辨率 · 程序化资产", 240.0f, 242.0f, 9, 420,
+    TextCentered("多面体建模 · 程序化材质 · 无贴图", 240.0f, 242.0f, 9, 420,
                  Rgba(110, 130, 135));
     if (muted) {
         Text("静音", 434.0f, 8.0f, 9, 40, MAGENTA);

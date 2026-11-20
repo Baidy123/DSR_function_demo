@@ -362,16 +362,12 @@ SceneDef BuildExterior()
     // ---- 道具 ----
     scene.props.push_back(Prop("PROP_NEON_BAR", Vec3(0.6f, 2.55f, -0.35f), 0.0f));
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(0.6f, 0.0f, -0.05f), 0.0f, 1.0f, 0xFFFFFF, false));
-    // 车沿路边纵向停放，位于画面右侧、完整可见且不堵住街道。
-    scene.props.push_back(Prop("PROP_CAR", Vec3(-4.6f, 0.0f, 4.3f), 92.0f));
-    // 车身接触阴影：把 4 米长的车压在地面上。
-    scene.blocks.push_back(Block(Vec3(-4.6f, 0.007f, 4.3f),
-                                 Vec3(2.00f, 0.007f, 0.76f), 0x1B2129, 0, false,
-                                 Mat(SurfaceMaterial::RUBBER)));
+    // 车沿路边停放，车头朝向镜头，能看到格栅、大灯与车身折线。
+    scene.props.push_back(Prop("PROP_CAR", Vec3(-4.6f, 0.0f, 4.3f), 248.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(5.5f, 0.0f, 2.6f), 12.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(6.1f, 0.0f, 3.3f), -20.0f));
     scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(5.4f, 0.0f, 12.2f), 0.0f));
-    scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(-5.6f, 0.0f, 4.2f), 180.0f));
+    scene.props.push_back(Prop("PROP_LAMPPOST", Vec3(-5.9f, 0.0f, 1.4f), 180.0f));
     scene.props.push_back(Prop("PROP_PUDDLE", Vec3(-2.0f, 0.02f, 6.2f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PUDDLE", Vec3(3.2f, 0.02f, 4.4f), 30.0f, 1.2f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PUDDLE", Vec3(-5.4f, 0.02f, 11.4f), -14.0f, 0.9f, 0xFFFFFF, false));
@@ -431,7 +427,7 @@ SceneDef BuildExterior()
 
     scene.cameras.push_back(CameraZone(
         Vec3(-7.0f, 0.0f, 0.0f), Vec3(7.0f, 4.6f, 14.0f),
-        Vec3(0.4f, 4.05f, 13.2f), Vec3(0.1f, 0.95f, 3.2f), 54.0f));
+        Vec3(0.0f, 4.05f, 13.2f), Vec3(-0.85f, 0.95f, 3.2f), 56.0f));
     return scene;
 }
 
@@ -644,6 +640,20 @@ SceneDef BuildInterior()
     scene.props.push_back(Prop("PROP_BARREL", Vec3(-6.5f, 0.0f, 4.2f), 0.0f));
     scene.props.push_back(Prop("PROP_BARREL", Vec3(-6.0f, 0.0f, 4.5f), 22.0f));
 
+    // ---- 东墙与后墙右段：补陈设，避免出现整面空砖墙 ----
+    scene.props.push_back(Prop("PROP_BAR_SHELF", Vec3(6.9f, 1.55f, 0.4f), -90.0f, 0.85f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOTTLE_RACK", Vec3(6.75f, 1.6f, 2.9f), -90.0f, 0.85f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_POSTER", Vec3(7.05f, 0.0f, -1.2f), -90.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_POSTER", Vec3(7.05f, 0.0f, 3.6f), -90.0f, 0.8f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_SIGN_PANEL", Vec3(7.02f, 0.0f, 0.6f), -90.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BAR_SHELF", Vec3(5.2f, 1.5f, -5.02f), 0.0f, 0.8f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_POSTER", Vec3(5.9f, 0.0f, -5.05f), 0.0f, 0.85f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_WALL_LAMP", Vec3(4.4f, 2.4f, -5.05f), 0.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_WALL_LAMP", Vec3(6.9f, 2.35f, 2.0f), -90.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_CRATE_S", Vec3(6.35f, 0.0f, -3.4f), -14.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOTTLE", Vec3(6.42f, 1.0f, -3.1f), 0.0f, 1.0f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_BOTTLE", Vec3(6.28f, 1.0f, -3.0f), 0.0f, 0.9f, 0xFFFFFF, false));
+
     // ---- 灯饰 ----
     scene.props.push_back(Prop("PROP_PENDANT", Vec3(-3.4f, 3.3f, -2.35f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PENDANT", Vec3(-1.8f, 3.3f, -2.35f), 0.0f, 1.0f, 0xFFFFFF, false));
@@ -662,6 +672,8 @@ SceneDef BuildInterior()
     scene.lights.push_back(Light(Vec3(-6.0f, 2.2f, 1.0f), 0xCC301A, 1.7f, 6.0f));
     scene.lights.push_back(Light(Vec3(-5.3f, 1.7f, 1.4f), 0x66E0D0, 0.9f, 4.5f));
     scene.lights.push_back(Light(Vec3(6.1f, 1.4f, -0.4f), 0xFF3D8B, 1.0f, 4.5f));
+    scene.lights.push_back(Light(Vec3(6.6f, 2.1f, 1.6f), 0xFFB066, 1.2f, 5.0f));
+    scene.lights.push_back(Light(Vec3(5.0f, 2.2f, -4.9f), 0xFFC785, 0.9f, 4.2f));
     scene.lights.push_back(Light(Vec3(3.4f, 2.5f, 0.2f), 0xFFA860, 1.5f, 6.0f));
 
     scene.interactions.push_back(

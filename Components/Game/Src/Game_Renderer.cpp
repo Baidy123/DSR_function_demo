@@ -82,6 +82,7 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
 {
     m_props.clear();
     m_transparentProps.clear();
+    m_contactShadows.clear();
     collision.Clear();
 
     MeshBuilder builder;
@@ -145,6 +146,27 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
             collision.AddBox(prop.bounds);
         }
         m_props.push_back(prop);
+
+        // 落地道具烘两层接地投影：贴地的一圈深、外扩的一圈淡，
+        // 相当于廉价的环境光遮蔽。没有它，大件物体在俯视角下会读成“悬空”。
+        const float footprintX = halfExtent.x * prop.scale;
+        const float footprintZ = halfExtent.z * prop.scale;
+        if (def.solid && prop.position.y < 0.35f &&
+            std::max(footprintX, footprintZ) >= 0.45f) {
+            ContactShadow tight;
+            tight.position = Vec3(prop.position.x, 0.020f, prop.position.z);
+            tight.radiusX = footprintX + 0.03f;
+            tight.radiusZ = footprintZ + 0.03f;
+            tight.alpha = 0.52f;
+            m_contactShadows.push_back(tight);
+
+            ContactShadow soft;
+            soft.position = Vec3(prop.position.x, 0.015f, prop.position.z);
+            soft.radiusX = footprintX * 1.18f + 0.10f;
+            soft.radiusZ = footprintZ * 1.18f + 0.10f;
+            soft.alpha = 0.26f;
+            m_contactShadows.push_back(soft);
+        }
     }
     LogInfo("Scene '%s' loaded: %zu props, %zu colliders",
             scene.displayName.c_str(), m_props.size(),
@@ -219,6 +241,16 @@ void GameRenderer::DrawScene(const SceneDef& scene, const Player& player,
     m_device->BeginScene3D(frame);
 
     m_device->DrawMesh(*m_roomMesh, Mat4::Identity(), WHITE);
+
+    // 道具接地投影：先铺，再画道具，避免投影盖到道具身上。
+    for (const ContactShadow& shadow : m_contactShadows) {
+        const Mat4 world =
+            Mat4::Scale(Vec3(shadow.radiusX, 1.0f, shadow.radiusZ)) *
+            Mat4::Translation(shadow.position);
+        m_device->DrawMesh(*m_shadowMesh, world,
+                           Color(1.0f, 1.0f, 1.0f, shadow.alpha),
+                           Color(0.0f, 0.0f, 0.0f, 0.0f), true);
+    }
 
     DrawShadow(player.position, 0.42f, 0.60f);
     for (const NpcInstance& npc : npcs) {

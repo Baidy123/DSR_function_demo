@@ -50,19 +50,19 @@ box 0 0.36 0.83 1.62 0.06 0.03
 box 0 0.36 -0.83 1.62 0.06 0.03
 
 # ---------- 车身主体：上窄下宽，制造侧面折线 ----------
-mat 0x3A4757
+mat 0x51647A
 pattern 0
 surface plastic
 uvscale 1.6
 bevel 0 0.63 0 2.08 0.30 0.86 0.06
 
 # ---------- 引擎盖 / 后备箱盖 ----------
-mat 0x445368
+mat 0x3D4C5E
 pattern 3
 surface plastic
 uvscale 2.0
 quad 2.04 0.90 -0.80  2.04 0.90 0.80  0.96 0.94 0.80  0.96 0.94 -0.80
-mat 0x3B4857
+mat 0x384656
 pattern 3
 surface plastic
 uvscale 2.0
@@ -75,20 +75,20 @@ uvscale 2.0
 quad 2.02 0.915 -0.14  2.02 0.915 0.14  0.98 0.955 0.14  0.98 0.955 -0.14
 
 # ---------- 座舱：上窄下宽的四棱台 ----------
-mat 0x2C3846
+mat 0x44566A
 pattern 0
 surface plastic
 uvscale 1.8
 bevel -0.10 1.17 0 1.06 0.24 0.80 0.28
 # 车顶
-mat 0x35414F
+mat 0x2B3644
 pattern 0
 surface plastic
 uvscale 1.8
 bevel -0.10 1.415 0 0.755 0.02 0.575 0.06
 
 # ---------- 前风挡 / 后窗（镀膜玻璃） ----------
-mat 0x1A2634
+mat 0x0E141C
 pattern 9
 surface tint
 uvscale 1.0
@@ -96,7 +96,7 @@ quad 0.96 0.94 -0.79  0.96 0.94 0.79  0.635 1.405 0.575  0.635 1.405 -0.575
 quad -1.16 0.94 0.79  -1.16 0.94 -0.79  -0.835 1.405 -0.575  -0.835 1.405 0.575
 
 # ---------- 侧窗：前后门各一扇 ----------
-mat 0x1E2B3A
+mat 0x11181F
 pattern 9
 surface tint
 uvscale 1.0
@@ -112,9 +112,9 @@ surface plastic
 uvscale 2.0
 box 0.06 1.18 0.782 0.045 0.225 0.018
 box 0.06 1.18 -0.782 0.045 0.225 0.018
-mat 0x8C97A2
-pattern 28
-surface chrome
+mat 0x6A7682
+pattern 0
+surface metal
 uvscale 3.0
 # 腰线镀铬条
 box 0 0.985 0.812 2.02 0.012 0.010
@@ -152,9 +152,9 @@ box -0.02 0.64 0.858 0.011 0.26 0.006
 box -0.02 0.64 -0.858 0.011 0.26 0.006
 box -0.80 0.64 0.858 0.011 0.26 0.006
 box -0.80 0.64 -0.858 0.011 0.26 0.006
-mat 0x9AA5B0
-pattern 28
-surface chrome
+mat 0x6A7682
+pattern 0
+surface metal
 uvscale 3.2
 box 0.42 0.845 0.862 0.095 0.020 0.014
 box 0.42 0.845 -0.862 0.095 0.020 0.014
@@ -167,9 +167,9 @@ pattern 0
 surface metal
 uvscale 2.2
 box 2.075 0.70 0 0.03 0.105 0.46
-mat 0x8C97A2
-pattern 28
-surface chrome
+mat 0x6A7682
+pattern 0
+surface metal
 uvscale 3.4
 box 2.092 0.760 0 0.010 0.008 0.44
 box 2.092 0.700 0 0.010 0.008 0.44
@@ -192,9 +192,9 @@ pattern 13
 surface rubber
 uvscale 2.2
 bevel 2.10 0.50 0 0.055 0.115 0.86 0.28
-mat 0x9AA5B0
-pattern 28
-surface chrome
+mat 0x6A7682
+pattern 0
+surface metal
 uvscale 3.4
 box 2.14 0.585 0 0.012 0.012 0.74
 # 前牌照
@@ -215,9 +215,9 @@ pattern 13
 surface rubber
 uvscale 2.2
 bevel -2.10 0.50 0 0.055 0.115 0.86 0.28
-mat 0x9AA5B0
-pattern 28
-surface chrome
+mat 0x6A7682
+pattern 0
+surface metal
 uvscale 3.4
 box -2.14 0.585 0 0.012 0.012 0.74
 mat 0xD8D2C0
@@ -242,16 +242,16 @@ disc 1.35 0.33 0.80 0.33 0.115 22 2
 disc 1.35 0.33 -0.80 0.33 0.115 22 2
 disc -1.35 0.33 0.80 0.33 0.115 22 2
 disc -1.35 0.33 -0.80 0.33 0.115 22 2
-mat 0x8C97A2
-pattern 28
-surface chrome
+mat 0x46505C
+pattern 0
+surface metal
 uvscale 4.0
 disc 1.35 0.33 0.912 0.200 0.008 20 2
 disc 1.35 0.33 -0.912 0.155 0.008 20 2
 disc -1.35 0.33 0.912 0.155 0.008 20 2
 disc -1.35 0.33 -0.912 0.155 0.008 20 2
-mat 0x39424C
-pattern 20
+mat 0x2B333C
+pattern 0
 surface metal
 uvscale 4.4
 disc 1.35 0.33 0.910 0.130 0.006 18 2

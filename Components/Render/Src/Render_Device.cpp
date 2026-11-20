@@ -598,8 +598,9 @@ SurfaceParams GetSurface(float material)
     }
     else if (material < 3.5)     // 抛光金属（黄铜/镀铬）
     {
-        s.power = 96.0;  s.specular = 1.10; s.metalness = 0.92;
-        s.diffuse = 0.80; s.env = 0.85;
+        // 高光收一点：夜间场景里 1.10/0.85 会把轮毂、饰条烧成纯白圆盘。
+        s.power = 88.0;  s.specular = 0.78; s.metalness = 0.88;
+        s.diffuse = 0.82; s.env = 0.58;
     }
     else if (material < 4.5)     // 玻璃
     {
@@ -636,7 +637,7 @@ SurfaceParams GetSurface(float material)
         // 积水是一层薄膜：保留大部分底色（否则会变成一块黑洞），
         // 再用锐利高光与环境反射表现“湿”。
         s.power = 260.0; s.specular = 1.50; s.metalness = 0.0;
-        s.diffuse = 0.62; s.env = 0.45;
+        s.diffuse = 0.72; s.env = 0.62;
     }
     else if (material < 11.5)    // 自发光
     {

@@ -135,6 +135,19 @@ public:
     void HidePropsByMesh(const std::string& meshName);
 
 private:
+    /**
+     * @brief 道具的接地投影（软阴影椭圆）。
+     *
+     * 场景里的大件道具如果没有贴地的暗部，在俯视角下会读成“悬浮”，
+     * 因此为每个落地道具烘一条椭圆投影，绘制时不写深度、只做乘法变暗效果。
+     */
+    struct ContactShadow {
+        Vec3 position;  ///< 投影中心（地面高度）。
+        float radiusX;  ///< XZ 平面上的 X 半轴（米）。
+        float radiusZ;  ///< XZ 平面上的 Z 半轴（米）。
+        float alpha;    ///< 浓度。
+    };
+
     void DrawShadow(const Vec3& position, float radius, float alpha);
     void DrawBullet(const Bullet& bullet) const;
     void DrawPickup(const Pickup& pickup) const;
@@ -152,6 +165,7 @@ private:
 
     std::vector<PropInstance> m_props;
     std::vector<const PropInstance*> m_transparentProps;
+    std::vector<ContactShadow> m_contactShadows;
     RenderTarget m_portraits[CHARACTER_COUNT];
     bool m_portraitsReady = false;
 };
