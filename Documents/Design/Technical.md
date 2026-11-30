@@ -1,4 +1,18 @@
-# 技术设计（Design Technical）
+# 技术（Design · Technical）
+
+Last-Modified: 2026-12-01T12:20:00+08:00
+
+| Feature | 状态 | 验收 |
+| --- | --- | --- |
+| F-CORE-001 组件分层与依赖方向 | verified | 审查 `Components/*/Inc` 的 include 方向 |
+| F-REND-001 3D 管线与后处理 | verified | `OffscreenTest` 截图、`make release` 零警告 |
+| F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组 |
+| F-CHAR-001 骨骼与角色建模 | verified | 姿态截图（`--pose`） |
+| F-AUDIO-001 程序化音频 | verified | 运行期听感 + 警报停止 |
+| F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
+
+> 构建规则见 `../Rules/Build.md`，测试规则见 `../Rules/Testing.md`，
+> 接口变更必须同步本文件的 §11 接口契约（R-DOC-012）。
 
 ---
 
@@ -70,17 +84,29 @@ flowchart LR
 
 ### 顶点格式
 
-```text
-MeshVertex { Vec3 position; Vec3 normal; Color color; float pattern; float material; }
+```cpp
+struct MeshVertex {
+    Vec3  position;  // 12 B
+    Vec3  normal;    // 12 B
+    Color color;     // 16 B（RGBA）
+    float pattern;   // 4 B
+    float material;  // 4 B
+    Vec2  uv;        // 8 B
+};                   // 共 56 B
 ```
 
 | 语义 | 格式 | 偏移 |
 | --- | --- | --- |
-| POSITION | R32G32B32_FLOAT | 0 |
-| NORMAL | R32G32B32_FLOAT | 12 |
-| COLOR | R32G32B32_FLOAT | 24 |
-| TEXCOORD0（pattern） | R32_FLOAT | 36 |
-| TEXCOORD1（material） | R32_FLOAT | 40 |
+| POSITION（position） | R32G32B32_FLOAT | 0 |
+| NORMAL（normal） | R32G32B32_FLOAT | 12 |
+| COLOR（color） | R32G32B32A32_FLOAT | 24 |
+| TEXCOORD0（pattern） | R32_FLOAT | 40 |
+| TEXCOORD1（material） | R32_FLOAT | 44 |
+| TEXCOORD2（uv） | R32G32_FLOAT | 48 |
+
+> **踩过的坑**：`uv` 字段曾先加进结构体、却漏改输入布局，导致 `pattern` 读到颜色 alpha、
+> `material` 读到 `pattern`，全场景所有物体被当成同一种砖墙。新增顶点字段必须同时改
+> `MeshVertex`、输入布局与 HLSL 语义三处（见 `Render_Device.cpp` 输入布局处的注释）。
 
 ### 材质着色
 
@@ -134,7 +160,7 @@ Perspective(fov, aspect, near, far):
 
 ---
 
-## 9. 性能预算（480×270）
+## 9. 性能预算（1440×810 截图 / 任意窗口尺寸运行）
 
 | 项 | 预算 | 现状 |
 | --- | --- | --- |
@@ -142,12 +168,70 @@ Perspective(fov, aspect, near, far):
 | 每帧绘制调用 | < 200 | 场景 1 + 道具 N + 角色部件 + 精灵批次若干 |
 | 精灵四边形 | < 1000 | 雨 160 + HUD 若干 |
 | 内存 | < 200 MB | 约 60 MB（含 32 位 DIB 缓存） |
+| 主帧时间 | 同负载不低于上一轮基线 | 以同机位 A/B 取中位帧为准 |
 
 ---
 
-## 10. 已知技术债
+## 10. 已知技术债与已知问题
 
-1. 文本纹理按字符串缓存，无上限；长期运行会增长。
-2. 角色动画在 CPU 侧逐部件计算，部件多时有一定开销。
-3. `.fcm` 解析器对错误输入只做跳过与日志，没有严格校验。
-4. 后处理为固定管线，参数散落在 `PostConstants` 中，缺少统一配置入口。
+| 项 | 影响 | 说明 |
+| --- | --- | --- |
+| 文本纹理按字符串缓存，无上限 | 中 | 血量/弹药/计时每帧变化会不断新建纹理；长期运行需改字形图集或 LRU |
+| 角色动画在 CPU 侧逐部件计算 | 低 | 部件多时有一定开销 |
+| `.fcm` 解析器对错误输入只做跳过与日志 | 低 | 没有严格校验，依赖资产作者自觉 |
+| 后处理参数散落在 `PostConstants` | 低 | 缺少统一配置入口 |
+| 铁港部分机位右侧被西墙占去一块 | 轻微 | 已缩到 56°，继续调整需改机位或加壁面内容 |
+| 玻璃只有菲涅尔透明度 | 轻微 | 室内窗外用一块暖光背板充当“内景”，不是真穿透 |
+| 角色脚部在行走相位极端时会轻微入地 | 轻微 | 低模可接受 |
+
+---
+
+## 11. 接口契约
+
+> 修改下列任一项都算接口变更：必须同步本节，并在 `ChangesLog.md` 记录（R-DOC-012）。
+
+### 11.1 骨骼与角色网格
+
+部件名固定为 16 个骨骼名（含 `weaponR`），`part.pivot` 存**相对父关节的偏移**，
+绘制时 `CharacterLibrary::Draw` 按 `kSkeleton` 顺序做 FK：
+
+```text
+world[bone] = R_bone * T(offset_bone) * world[parent]
+```
+
+`weaponR` 的父骨骼是 `handR`；当 `CharacterAnim.showWeapon == false` 或
+`weapon == WeaponKind::NONE` 时跳过该部件，因此不需要为每个角色准备空手/持枪两套模型。
+角色缩放通过 `base` 矩阵最左侧的 `Scale(style.height)` 完成，模型原点在脚底，缩放不会离地。
+
+### 11.2 坐标空间
+
+| 空间 | 尺寸 | 使用者 |
+| --- | --- | --- |
+| 世界 | 米，y 向上 | 玩法、碰撞、相机 |
+| 3D 目标 | 跟随窗口客户区（`RenderWidth/Height`） | 场景、后处理输入 |
+| UI 逻辑 | `UI_WIDTH × UI_HEIGHT`（480×270） | 所有界面与 HUD |
+| 窗口/截图 | letterbox 区域（截图 1440×810） | 最终输出 |
+
+`GameRenderer::WorldToScreen` 返回 **UI 逻辑坐标**；`RenderDevice::ScreenToInternal` 同样返回 UI 逻辑坐标。
+`INTERNAL_WIDTH/HEIGHT`（720×405）只用于 16:9 宽高比与截图整数倍缩放，不再是 3D 渲染分辨率。
+
+### 11.3 材质与武器
+
+- `SurfacePattern`（0–28）与 `SurfaceMaterial`（0–12）定义在 `Shared_Types.hpp`，C++ 与 `.fcm` 共享编号。
+- 自发光判定收紧为 `pattern == 14` 或 `material == 11`；`DrawMesh` 的 `emission` 默认必须是黑色，
+  传白色会把整场冲淡（曾导致阴影变成白椭圆）。
+- `WeaponSlot { FISTS, PISTOL }`；`Player::slot` 决定 `aiming`、`showWeapon` 与左键行为。
+
+### 11.4 调试与截图入口
+
+- `GameApp::SetCaptureMode(bool)`：截图模式，渲染到离屏 `1440×810` 目标。
+- `DebugSetWalkPose(bool)` / `DebugSetAimPose(bool)` / `DebugSetMeleePose(bool)`：无头截图时固定姿态。
+- `OffscreenTest --pose aim|melee|walk`、`--scene bar|street|harbor`、`--ui dialogue`、`--flow`。
+- 命令行：`--walk`、`--px <x> --pz <z>`。
+
+### 11.5 资产格式
+
+- `.fcm`：`mesh <NAME>` / `part <name> pivot x y z` / `mat 0xRRGGBB` / `pattern <名称|编号>` /
+  `surface <名称|编号>` / `endpart` / `endmesh`，单位为米，原点在物件底面中心。
+- 体块原语：`box`、`bevel`、`cyl`、`cone`、`sphere`、`disc`、`plane`、`wall`、`quad`、`tri`。
+- 内嵌资源名：`MESH_COMMON`、`MESH_STREET`、`MESH_BAR`、`MESH_HARBOR`。

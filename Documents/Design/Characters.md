@@ -1,7 +1,15 @@
-# 角色设计（Design Characters）
+# 角色（Design · Characters）
 
-> 四名原始角色来自 `Documents/场景剧本.docx`，姓名、身份、性格、关系**不可改写**。
+Last-Modified: 2026-12-01T12:20:00+08:00
+
+| Feature | 状态 |
+| --- | --- |
+| F-CHAR-001 角色设定与形象 | verified |
+| F-CHAR-002 敌人类型与强度 | verified |
+
+> 四名原始角色来自 `Documents/场景剧本.docx`，姓名、身份、性格、关系**不可改写**（R-SCOPE-004）。
 > 其余角色（拾荒者、公司特工）属于可扩展内容。
+> 骨骼层数、部件名与绘制顺序见 `Technical.md` §7 接口契约。
 
 ---
 

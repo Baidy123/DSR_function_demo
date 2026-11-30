@@ -1,4 +1,14 @@
-# 玩法设计（Design Gameplay）
+# 玩法（Design · Gameplay）
+
+Last-Modified: 2026-12-01T12:20:00+08:00
+
+| Feature | 状态 | 验收 |
+| --- | --- | --- |
+| F-GAME-001 移动与相机 | verified | `OffscreenTest --flow`、相机切换截图 |
+| F-GAME-002 战斗与武器槽 | verified | `UnitTests` 战斗数据、`--pose aim\|melee` |
+| F-GAME-003 交互与对话（含快进） | verified | `UnitTests` 对话状态机、`--ui dialogue` |
+| F-GAME-004 商店 / 背包 / 任务日志 | verified | `UnitTests` 背包与任务 |
+| F-GAME-005 HUD / 暂停 / 死亡 / 结局 | verified | `--flow` 死亡重试与两个结局 |
 
 ---
 
@@ -33,7 +43,7 @@ flowchart LR
 | `R` | 换弹 |
 | `E` | 交互 / 推进对话 / 确认选项 |
 | `W` / `S`（对话中） | 切换选项 |
-| 按住 `Ctrl` 0.8 s | 快进对话（松开取消，遇到选项会停下） |
+| 按住 `Ctrl` 0.4 s（`SKIP_HOLD_TIME`） | 快进对话（松开取消，遇到选项会停下） |
 | `F` | 使用医疗包 |
 | `Tab` | 任务日志 |
 | `Esc` | 暂停 / 退出菜单 |

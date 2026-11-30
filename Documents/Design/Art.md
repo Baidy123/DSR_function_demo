@@ -1,7 +1,16 @@
-# 美术设计（Design Art）
+# 美术（Design · Art）
+
+Last-Modified: 2026-12-01T12:20:00+08:00
+
+| Feature | 状态 | 验收 |
+| --- | --- | --- |
+| F-REND-002 程序化图案与材质 | verified | 离屏截图确认材质差异 |
+| F-REND-003 文字渲染与 UI 高清化 | verified | 截图文字边缘锐利、无发虚 |
+| F-WORLD-001 场景与地形体块（美术部分） | verified | `OffscreenTest` 三个场景截图 |
 
 > 方向：**复古低清多面体 + 像素化 CG 质感**，参考 *SIGNALIS* 的构图、光色与低分辨率处理，不复制其素材。
 > 本仓库不引入任何图片文件：所有画面由几何 + 程序化图案 + 后处理生成。
+> 规范条目见 `../Rules/Art_Interaction.md`（R-ART-001…008）。
 
 ---
 

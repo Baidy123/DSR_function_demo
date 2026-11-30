@@ -1,6 +1,13 @@
-# 世界观设计（Design World）
+# 世界观（Design · World）
 
-> 本文件描述《余烬自由城》的地理、组织与基调。角色设定见 `Design_Characters.md`，剧情节点见 `Design_Story.md`。
+Last-Modified: 2026-12-01T12:20:00+08:00
+
+| Feature | 状态 |
+| --- | --- |
+| F-WORLD-001 场景与地形体块（世界观部分） | verified |
+
+> 本文件描述《余烬自由城》的地理、组织与基调。角色设定见同目录 `Characters.md`，剧情节点见 `Story.md`，
+> 玩法规则见 `Gameplay.md`；美术母题见 `Art.md`。
 
 ---
 
