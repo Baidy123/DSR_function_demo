@@ -64,6 +64,36 @@ constexpr float CAMERA_TARGET_BIAS = 0.22f;
 /** @brief 停止射击后仍举枪的时间（秒），让静止姿态自然下垂。 */
 constexpr float AIM_HOLD_TIME = 1.35f;
 
+/**
+ * @brief 瞄准落点的最大水平距离（米）。
+ *
+ * 鼠标在大角度下会与地面平面交到很远的地方（甚至因为射线朝天而落到“天上”），
+ * 导致弹道被拉成几乎垂直的线。把落点收回这个半径内，才能保证弹道是水平的。
+ */
+constexpr float AIM_MAX_DISTANCE = 15.0f;
+
+/** @brief 瞄准落点的最小水平距离（米），避免枪口贴脸时方向抖动。 */
+constexpr float AIM_MIN_DISTANCE = 1.6f;
+
+/**
+ * @brief 弹道允许的最大俯仰角（弧度，约 6°）。
+ *
+ * 子弹从胸口发出、瞄点在地面以上 0.9 m，如果不过滤就会出现“朝天开枪”。
+ * 限制在这个范围内既能打到远处敌人，也不会翻过掩体打到天上。
+ */
+constexpr float AIM_PITCH_LIMIT = 0.105f;
+
+/** @brief 辅助瞄准的搜索半径（米）。 */
+constexpr float AIM_ASSIST_RANGE = 20.0f;
+
+/**
+ * @brief 辅助瞄准的最大偏角（弧度，约 7°）。
+ *
+ * 只吸附“准星已经压在身上”的目标：偏角再大就会变成自动瞄准，
+ * 玩家会觉得枪不受控。
+ */
+constexpr float AIM_ASSIST_ANGLE = 0.12f;
+
 /** @brief 按住 Ctrl 进入对话快进所需的时间（秒）。 */
 constexpr float SKIP_HOLD_TIME = 0.4f;
 

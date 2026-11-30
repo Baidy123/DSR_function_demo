@@ -206,24 +206,30 @@ endpart
 endmesh
 mesh PROP_DOOR_FRAME
 part body pivot 0 0 0
+# 门框：立柱 + 门楣 + 顶部线脚 + 门槛。门扇是可开合的动态几何，
+# 不再把整块木板写死在这里（否则门永远打不开）。
 mat 0x2A1C18
 pattern 2
 surface wood
 box -0.95 1.2 0 0.18 2.4 0.22
 box 0.95 1.2 0 0.18 2.4 0.22
 box 0 2.32 0 2.1 0.18 0.22
-mat 0x3A2A22
+# 门洞内衬：深色，让空门洞不露出砖墙接缝
+mat 0x150F0D
 pattern 2
 surface wood
-box 0 1.12 0 1.7 2.24 0.08
+box -0.78 1.12 0 0.03 2.24 0.10
+box 0.78 1.12 0 0.03 2.24 0.10
+box 0 2.26 0 0.81 0.06 0.10
 mat 0x7A5A2E
 pattern 0
 surface chrome
 box 0 2.42 0 2.3 0.05 0.3
-mat 0x8E6A34
-pattern 3
-surface chrome
-box 0 1.02 -0.06 0.06 0.06 0.06
+# 门槛
+mat 0x5A5A60
+pattern 6
+surface plaster
+box 0 0.02 0 0.78 0.02 0.12
 endpart
 endmesh
 
@@ -534,10 +540,12 @@ endmesh
 
 mesh PROP_WINDOW_GLASS
 part body pivot 0 0 0
-# 酒馆临街玻璃：双面薄板，走透明队列；颜色偏冷，避免整块发红。
-mat 0x1E2A36
+# 酒馆临街玻璃：双面薄板，走透明队列。
+# 用镀膜玻璃材质（而不是普通玻璃）：普通玻璃的中高角环境反射会把整块窗
+# 打成一块“白板”，从街上看不出里面；镀膜玻璃的高光窄、底色深，才能透出暖光。
+mat 0x101A22
 pattern 9
-surface glass
+surface tint
 uvscale 0.5
 quad -1.2 -0.75 0 1.2 -0.75 0 1.2 0.75 0 -1.2 0.75 0
 quad -1.2 -0.75 0 -1.2 0.75 0 1.2 0.75 0 1.2 -0.75 0

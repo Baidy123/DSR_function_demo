@@ -745,6 +745,12 @@ float4 PSMain(VSOutput input) : SV_TARGET
         alpha *= lerp(0.10, 0.48, fresnel);
         color = lerp(color, uAmbient.rgb * 1.6, fresnel * 0.30);
     }
+    else if (input.material > 11.5 && input.material < 12.5)
+    {
+        // 镀膜玻璃（车窗、临街橱窗）：底色深、反射弱，但仍然必须是半透明的，
+        // 否则橱窗会变成一块不透明的黑板，看不到里面的暖光。
+        alpha *= lerp(0.16, 0.60, fresnel);
+    }
     return float4(saturate(color), saturate(alpha));
 }
 )";

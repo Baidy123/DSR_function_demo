@@ -96,6 +96,35 @@ struct CameraZoneDef {
 };
 
 /**
+ * @brief 可交互动画的场景构件类型。
+ *
+ * `DOOR` 绕铰链回转到门后的墙边；`CURTAIN` 由左右两片同时向两侧收拢，
+ * 读起来像掀开门帘而不是整块消失。
+ */
+enum class AnimPropKind : std::uint8_t {
+    DOOR = 0,
+    CURTAIN = 1
+};
+
+/**
+ * @brief 可交互动画的场景构件（门扇、门帘）。
+ *
+ * 几何本身由渲染层按单位尺寸程序化生成，这里只描述位置与尺寸，
+ * 避免为每扇门、每片帘子在 `.fcm` 里再写一份重复网格。
+ */
+struct AnimPropDef {
+    std::string id;                  ///< 构件标识，交互逻辑按它触发。
+    AnimPropKind kind = AnimPropKind::DOOR;
+    Vec3 position;                   ///< 门：铰链底部；帘：门洞中心底部。
+    float yawDegrees = 0.0f;         ///< 关闭状态的朝向。
+    float width = 1.5f;              ///< 门扇宽度 / 门帘总宽。
+    float height = 2.2f;             ///< 高度。
+    float openAngleDegrees = 90.0f;  ///< 门扇打开角度（带符号，决定推开方向）。
+    float openSpeed = 3.2f;          ///< 开合速度（单位值/秒）。
+    bool startOpen = false;
+};
+
+/**
  * @brief 场景定义。
  */
 struct SceneDef {
@@ -112,6 +141,7 @@ struct SceneDef {
     std::vector<InteractDef> interactions;
     std::vector<EnemySpawnDef> enemies;
     std::vector<CameraZoneDef> cameras;
+    std::vector<AnimPropDef> animProps;   ///< 门扇 / 门帘等可动画构件。
     Vec3 playerSpawn;
     float playerYawDegrees = 180.0f;
     bool rain = false;

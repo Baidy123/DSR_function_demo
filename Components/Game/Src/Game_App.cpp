@@ -122,8 +122,8 @@ void GameApp::BuildNpcs()
 
     NpcInstance sister;
     sister.id = CharacterId::BIGSISTER;
-    sister.position = Vec3(4.7f, 0.0f, -3.0f);
-    sister.yaw = 0.0f;
+    sister.position = Vec3(5.75f, 0.0f, -3.55f);
+    sister.yaw = 200.0f * PI / 180.0f;
     m_npcs.push_back(sister);
 
     NpcInstance merchant;
@@ -331,6 +331,8 @@ void GameApp::Update(float dt)
 {
     dt = Clamp(dt, 0.0f, 0.05f);
     m_time += dt;
+    // 门扇/门帘的开合是纯视觉动画，暂停、对话、场景过渡期间也要继续推进。
+    m_renderer.UpdateAnimProps(dt);
     m_damageFlash = std::max(0.0f, m_damageFlash - dt * 2.2f);
     m_player.recoil = std::max(0.0f, m_player.recoil - dt * 8.0f);
     if (m_noGearToastCooldown > 0) {
@@ -468,11 +470,36 @@ Vec3 GameApp::AimPointFromMouse(Vec2 mouse) const
 {
     const Vec3 origin = m_camera.current.eye;
     const Vec3 direction = ScreenRayDirection(mouse);
+    const float planeY = 1.15f;
     Vec3 hit;
-    if (RayPlaneY(origin, direction, 1.15f, hit)) {
+    Vec3 flat(direction.x, 0.0f, direction.z);
+    if (Length(flat) < 0.001f) {
+        flat = Vec3(0.0f, 0.0f, 1.0f);
+    }
+    flat = Normalize(flat);
+
+    if (RayPlaneY(origin, direction, planeY, hit)) {
+        Vec3 toHit = hit - m_player.position;
+        toHit.y = 0.0f;
+        const float distance = Length(toHit);
+        if (distance < 0.001f) {
+            hit = m_player.position + flat * AIM_MIN_DISTANCE;
+        } else if (distance > AIM_MAX_DISTANCE) {
+            // 落点太远：沿同一方向收回到最大射程，保持横向朝向不变。
+            hit = m_player.position + Normalize(toHit) * AIM_MAX_DISTANCE;
+        } else if (distance < AIM_MIN_DISTANCE) {
+            hit = m_player.position + Normalize(toHit) * AIM_MIN_DISTANCE;
+        }
+        hit.y = planeY;
         return hit;
     }
-    return origin + direction * 20.0f;
+
+    // 鼠标抬到地平线以上时射线不会与地面相交（甚至朝上），
+    // 旧实现会返回 origin + direction * 20 —— 一个天上的点，
+    // 子弹于是笔直往上飞。这里改为沿水平朝向取一个固定距离的落点。
+    const float fallback = AIM_MAX_DISTANCE * 0.55f;
+    return Vec3(m_player.position.x + flat.x * fallback, planeY,
+                m_player.position.z + flat.z * fallback);
 }
 
 bool GameApp::HasLineOfSight(const Vec3& from, const Vec3& to) const
@@ -1384,6 +1411,8 @@ void GameApp::HandleInteraction(const std::string& id)
         if (m_quest.main == MainStage::ENTER_BAR) {
             m_quest.main = MainStage::TALK_BARTENDER;
         }
+        // 先推开门再切换场景，让玩家看到门真的被推开了。
+        m_renderer.SetAnimPropOpen("bar_door", true);
         StartTransition(SceneId::BAR_INTERIOR, Vec3(0.6f, 0.0f, 4.2f), 180.0f);
         return;
     }
@@ -1393,6 +1422,7 @@ void GameApp::HandleInteraction(const std::string& id)
                           DialogueContext::BAR_EXIT_LOCKED);
             return;
         }
+        m_renderer.SetAnimPropOpen("bar_door", true);
         StartTransition(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 1.6f), 0.0f);
         return;
     }
@@ -1415,6 +1445,7 @@ void GameApp::HandleInteraction(const std::string& id)
         return;
     }
     if (id == "warehouse_exit") {
+        m_renderer.SetAnimPropOpen("harbor_door", true);
         StartTransition(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 7.5f), 180.0f);
         return;
     }
@@ -1441,6 +1472,8 @@ void GameApp::HandleInteraction(const std::string& id)
             AddToast("她正和客人说话。先问问酒保。", AMBER);
             return;
         }
+        // 掀开门帘：帘子向两侧收拢并保持打开，之后可以直接走进卡座。
+        m_renderer.SetAnimPropOpen("booth_curtain", true);
         if (m_quest.main == MainStage::TALK_BIGSISTER) {
             StartDialogue(m_story.BuildBigSisterFirst(),
                           DialogueContext::BIGSISTER_FIRST);
@@ -1672,11 +1705,58 @@ void GameApp::FirePlayerWeapon()
     // 弹道指向鼠标落点上方一点（相当于瞄准对方躯干），而不是永远水平：
     // 这样打地面/矮箱时会真的被挡住，打远处目标也会有正确的下压角。
     Vec3 aimTarget = m_player.aimPoint + Vec3(0.0f, 0.9f, 0.0f);
+
+    // 辅助瞄准：准星已经压在敌人身上时，把瞄点吸附到对方胸口。
+    // 只吸收很小的偏角，避免变成自动瞄准。
+    {
+        float bestAngle = AIM_ASSIST_ANGLE;
+        bool found = false;
+        Vec3 bestTarget = aimTarget;
+        for (const Enemy& enemy : m_enemies) {
+            if (enemy.dead) {
+                continue;
+            }
+            const Vec3 toEnemy = enemy.position - m_player.position;
+            const Vec3 flatEnemy = NormalizeXZ(toEnemy);
+            const float distance =
+                Length(Vec3(toEnemy.x, 0.0f, toEnemy.z));
+            if (distance > AIM_ASSIST_RANGE || distance < 0.001f) {
+                continue;
+            }
+            const float cosine = Clamp(flatEnemy.x * forward.x +
+                                           flatEnemy.z * forward.z,
+                                       -1.0f, 1.0f);
+            const float angle = std::acos(cosine);
+            if (angle > bestAngle) {
+                continue;
+            }
+            const Vec3 chest = enemy.position + Vec3(0.0f, 1.05f, 0.0f);
+            if (!HasLineOfSight(bullet.position, chest)) {
+                continue;
+            }
+            bestAngle = angle;
+            bestTarget = chest;
+            found = true;
+        }
+        if (found) {
+            aimTarget = bestTarget;
+        }
+    }
+
     Vec3 toTarget = aimTarget - bullet.position;
-    if (Length(Vec3(toTarget.x, 0.0f, toTarget.z)) < 0.6f) {
+    const float flatDistance =
+        Length(Vec3(toTarget.x, 0.0f, toTarget.z));
+    if (flatDistance < 0.6f) {
         toTarget = forward;
+    } else {
+        // 限制俯仰：竖直分量不超过水平距离的 tan(6°)，
+        // 否则鼠标一旦落到很远的点（或天空），子弹就会一路向上飞、
+        // 先撞天花板再消失，看起来像“打不到人”。
+        const float maxRise = flatDistance * std::tan(AIM_PITCH_LIMIT);
+        toTarget.y = Clamp(toTarget.y, -maxRise, maxRise);
     }
     bullet.direction = Normalize(toTarget);
+    m_lastBulletDirection = bullet.direction;
     bullet.speed = PLAYER_BULLET_SPEED;
     bullet.damage = static_cast<float>(PLAYER_BULLET_DAMAGE);
     bullet.life = 1.1f;
@@ -2193,6 +2273,55 @@ void GameApp::DebugChooseDialogue(int option)
 void GameApp::DebugInteract(const std::string& id)
 {
     HandleInteraction(id);
+}
+
+bool GameApp::DebugAimAtEnemy(size_t index)
+{
+    if (index >= m_enemies.size() || m_enemies[index].dead) {
+        return false;
+    }
+    const Enemy& enemy = m_enemies[index];
+    m_player.slot = WeaponSlot::PISTOL;
+    m_player.yaw = YawFromDirection(enemy.position - m_player.position);
+    m_player.aimYaw = m_player.yaw;
+    m_player.aimPoint = enemy.position;
+    m_player.fireCooldown = 0.0f;
+    m_player.reloading = false;
+    m_player.usingMedkit = false;
+    return true;
+}
+
+void GameApp::DebugAimAtSky(float distance, float height)
+{
+    const Vec3 forward(std::sin(m_player.yaw), 0.0f, std::cos(m_player.yaw));
+    m_player.slot = WeaponSlot::PISTOL;
+    m_player.aimPoint = m_player.position + forward * distance +
+                        Vec3(0.0f, height, 0.0f);
+    m_player.fireCooldown = 0.0f;
+    m_player.reloading = false;
+    m_player.usingMedkit = false;
+}
+
+float GameApp::DebugEnemyHealth() const
+{
+    float total = 0.0f;
+    for (const Enemy& enemy : m_enemies) {
+        if (!enemy.dead) {
+            total += enemy.hp;
+        }
+    }
+    return total;
+}
+
+int GameApp::DebugActiveBullets() const
+{
+    int count = 0;
+    for (const Bullet& bullet : m_bullets) {
+        if (bullet.active) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 void GameApp::DebugCloseShop()

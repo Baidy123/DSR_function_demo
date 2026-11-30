@@ -127,6 +127,22 @@ EnemySpawnDef Spawn(EnemyType type, const Vec3& position, float yawDegrees)
     return spawn;
 }
 
+AnimPropDef AnimProp(const char* id, AnimPropKind kind, const Vec3& position,
+                     float yawDegrees, float width, float height,
+                     float openAngleDegrees, bool startOpen = false)
+{
+    AnimPropDef prop;
+    prop.id = id;
+    prop.kind = kind;
+    prop.position = position;
+    prop.yawDegrees = yawDegrees;
+    prop.width = width;
+    prop.height = height;
+    prop.openAngleDegrees = openAngleDegrees;
+    prop.startOpen = startOpen;
+    return prop;
+}
+
 CameraZoneDef CameraZone(const Vec3& min, const Vec3& max, const Vec3& eye,
                          const Vec3& target, float fov)
 {
@@ -264,10 +280,11 @@ SceneDef BuildExterior()
                                    Vec3(cx, 1.9f, 0.12f), 0.0f,
                                    i == 0 ? 1.1f : 0.9f, 0xFFFFFF, false,
                                    true));
-        // 窗内景：暖光背板 + 吧台剪影，让玻璃后面有内容
-        scene.blocks.push_back(Block(Vec3(cx, 1.9f, -0.44f),
+        // 窗内景：暖光背板 + 吧台剪影，让玻璃后面有内容。
+        // 背板要足够亮、离玻璃足够近：隔着镀膜玻璃（alpha 0.16–0.60）还能读出暖光。
+        scene.blocks.push_back(Block(Vec3(cx, 1.9f, -0.38f),
                                      Vec3(halfX - 0.02f, 0.85f, 0.03f),
-                                     0x5A3A20, 0, false,
+                                     0x8A5630, 0, false,
                                      Mat(SurfaceMaterial::EMISSIVE)));
         scene.props.push_back(Prop("PROP_WINDOW_LIT",
                                    Vec3(cx, 0.5f, -0.18f), 0.0f,
@@ -331,6 +348,30 @@ SceneDef BuildExterior()
                                  Vec3(0.04f, 0.28f, 0.04f), 0x3A3030, 3));
     scene.blocks.push_back(Block(Vec3(2.4f, 2.55f, 2.45f),
                                  Vec3(0.04f, 0.28f, 0.04f), 0x3A3030, 3));
+    // 雨棚前檐（下垂的布边）与两侧挡布：只有一块悬空板会读成“漂浮的瓦片”。
+    scene.blocks.push_back(Block(Vec3(0.6f, 2.68f, 2.52f),
+                                 Vec3(1.9f, 0.14f, 0.05f), 0x4E1F29, 5,
+                                 false, Mat(SurfaceMaterial::FABRIC)));
+    for (int i = 0; i < 2; ++i) {
+        const float x = i == 0 ? -1.28f : 2.48f;
+        scene.blocks.push_back(Block(Vec3(x, 2.55f, 1.9f),
+                                     Vec3(0.05f, 0.28f, 0.6f), 0x55232D, 5,
+                                     false, Mat(SurfaceMaterial::FABRIC)));
+    }
+    // 门洞内衬：给门框内部一层深色侧壁，避免看进去是一整片砖墙的接缝。
+    scene.blocks.push_back(Block(Vec3(0.6f, 1.1f, -0.62f),
+                                 Vec3(0.82f, 1.1f, 0.05f), 0x1A1412, 2,
+                                 false, Mat(SurfaceMaterial::WOOD)));
+    scene.blocks.push_back(Block(Vec3(-0.22f, 1.1f, -0.3f),
+                                 Vec3(0.06f, 1.1f, 0.32f), 0x241C18, 2,
+                                 false, Mat(SurfaceMaterial::WOOD)));
+    scene.blocks.push_back(Block(Vec3(1.42f, 1.1f, -0.3f),
+                                 Vec3(0.06f, 1.1f, 0.32f), 0x241C18, 2,
+                                 false, Mat(SurfaceMaterial::WOOD)));
+    // 门槛石与两侧門垫石
+    scene.blocks.push_back(Block(Vec3(0.6f, 0.03f, 0.24f),
+                                 Vec3(0.86f, 0.03f, 0.28f), 0x4A4A50, 6,
+                                 false, Mat(SurfaceMaterial::PLASTER)));
 
     // ---- 对面的背街建筑：厚重墙体 + 天际线剪影 ----
     scene.blocks.push_back(Block(Vec3(0.0f, 2.6f, 14.3f),
@@ -361,7 +402,13 @@ SceneDef BuildExterior()
 
     // ---- 道具 ----
     scene.props.push_back(Prop("PROP_NEON_BAR", Vec3(0.6f, 2.55f, -0.35f), 0.0f));
+    // 门口的人行立牌：缩小到真实尺寸并贴墙，避免看起来像一块斜插在人行道上的木板。
+    scene.props.push_back(Prop("PROP_SHOP_SIGN", Vec3(2.05f, 0.15f, 0.62f), 14.0f, 0.52f, 0xFFFFFF, false));
+    // 酒吧门：只有门框 + 可开合门扇，交互时向内推开。
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(0.6f, 0.0f, -0.05f), 0.0f, 1.0f, 0xFFFFFF, false));
+    scene.animProps.push_back(AnimProp("bar_door", AnimPropKind::DOOR,
+                                       Vec3(-0.16f, 0.02f, -0.02f), 0.0f,
+                                       1.52f, 2.22f, 92.0f));
     // 车沿路边停放，车头朝向镜头，能看到格栅、大灯与车身折线。
     scene.props.push_back(Prop("PROP_CAR", Vec3(-4.6f, 0.0f, 4.3f), 248.0f));
     scene.props.push_back(Prop("PROP_BIN", Vec3(5.5f, 0.0f, 2.6f), 12.0f));
@@ -382,7 +429,8 @@ SceneDef BuildExterior()
     scene.props.push_back(Prop("PROP_BOX_B", Vec3(6.1f, 0.0f, 8.4f), -8.0f, 0.9f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_BOX_C", Vec3(-6.75f, 0.0f, 9.4f), 12.0f, 0.95f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_TARP", Vec3(-4.9f, 0.02f, 11.8f), 14.0f, 1.0f, 0xFFFFFF, false));
-    scene.props.push_back(Prop("PROP_SHOP_SIGN", Vec3(3.4f, 0.15f, 0.9f), 24.0f));
+    // 橱窗与门之间的电箱、消防箱（墙面原本大片空白）
+    scene.props.push_back(Prop("PROP_AC", Vec3(-3.4f, 3.15f, -0.02f), 0.0f, 0.8f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_AC", Vec3(6.45f, 3.06f, 6.4f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_PLANT", Vec3(-2.7f, 0.15f, 0.95f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_FIRE_EXT", Vec3(1.95f, 1.02f, 0.06f), 0.0f, 1.0f, 0xFFFFFF, false));
@@ -576,9 +624,39 @@ SceneDef BuildInterior()
     scene.blocks.push_back(Block(Vec3(-1.8f, 1.75f, -4.72f),
                                  Vec3(3.4f, 1.1f, 0.08f), 0x3A2A1E, 2, true,
                                  Mat(SurfaceMaterial::WOOD)));
-    // 卡座隔断墙
-    scene.blocks.push_back(Block(Vec3(3.4f, 1.25f, -1.1f),
-                                 Vec3(0.12f, 1.25f, 1.1f), 0x33262A, 5));
+    // ---- 东侧卡座包厢：三面隔断 + 门楣 + 门帘 ----
+    // 之前只有一片孤立隔断板，读起来像“包厢只剩一面墙”。现在围成三面：
+    // 西侧隔断、临房间一侧的左/右两段（中间留 1.76 m 门洞）+ 门楣。
+    scene.blocks.push_back(Block(Vec3(3.4f, 1.35f, -3.35f),
+                                 Vec3(0.12f, 1.35f, 1.7f), 0x33262A, 5));
+    scene.blocks.push_back(Block(Vec3(3.62f, 1.35f, -1.68f),
+                                 Vec3(0.22f, 1.35f, 0.1f), 0x33262A, 5));
+    scene.blocks.push_back(Block(Vec3(6.3f, 1.35f, -1.68f),
+                                 Vec3(0.7f, 1.35f, 0.1f), 0x33262A, 5));
+    scene.blocks.push_back(Block(Vec3(4.7f, 2.5f, -1.68f),
+                                 Vec3(0.9f, 0.2f, 0.1f), 0x2C2024, 5));
+    // 门楣上方到天花板的填充，避免门洞上方露出一条缝。
+    scene.blocks.push_back(Block(Vec3(4.7f, 3.05f, -1.68f),
+                                 Vec3(0.9f, 0.35f, 0.1f), 0x2A1F22, 5));
+    // 隔断顶部的木压条与底部踢脚，让三面围合看起来是“造出来的房间”。
+    scene.blocks.push_back(Block(Vec3(3.4f, 2.66f, -3.35f),
+                                 Vec3(0.16f, 0.06f, 1.72f), 0x1E1618, 2,
+                                 false, Mat(SurfaceMaterial::WOOD)));
+    scene.blocks.push_back(Block(Vec3(3.4f, 0.1f, -3.35f),
+                                 Vec3(0.16f, 0.1f, 1.72f), 0x1E1616, 2,
+                                 false, Mat(SurfaceMaterial::WOOD)));
+    // 门帘横杆（黄铜），帘子收起时贴着它。
+    scene.blocks.push_back(Block(Vec3(4.7f, 2.3f, -1.6f),
+                                 Vec3(0.88f, 0.035f, 0.035f), 0x9A7834, 0,
+                                 false, Mat(SurfaceMaterial::METAL_POLISHED)));
+    // 包厢内壁灯与墙上的告示。
+    scene.props.push_back(Prop("PROP_WALL_LAMP", Vec3(3.55f, 2.05f, -3.4f), 90.0f, 0.9f, 0xFFFFFF, false));
+    scene.props.push_back(Prop("PROP_POSTER", Vec3(4.0f, 0.0f, -5.02f), 0.0f, 0.8f, 0xFFFFFF, false));
+    // 门帘：掀开时两片向两侧收拢（交互动画）。
+    scene.animProps.push_back(AnimProp("booth_curtain", AnimPropKind::CURTAIN,
+                                       Vec3(4.7f, 0.02f, -1.6f), 0.0f,
+                                       1.7f, 2.25f, 0.0f));
+    // 西侧原有的小隔断保留，作为另一处座位区的分隔。
     scene.blocks.push_back(Block(Vec3(-6.4f, 1.25f, -2.4f),
                                  Vec3(0.12f, 1.25f, 1.4f), 0x33262A, 5));
 
@@ -608,7 +686,7 @@ SceneDef BuildInterior()
     scene.props.push_back(Prop("PROP_STOOL", Vec3(-3.2f, 0.0f, -1.5f), 0.0f));
     scene.props.push_back(Prop("PROP_STOOL", Vec3(-1.8f, 0.0f, -1.5f), 0.0f));
     scene.props.push_back(Prop("PROP_STOOL", Vec3(-0.4f, 0.0f, -1.5f), 0.0f));
-    scene.props.push_back(Prop("PROP_BOOTH", Vec3(4.7f, 0.0f, -3.3f), 180.0f));
+    scene.props.push_back(Prop("PROP_BOOTH", Vec3(4.7f, 0.0f, -3.3f), 0.0f));
     scene.props.push_back(Prop("PROP_BOOTH", Vec3(-5.3f, 0.0f, 1.4f), 90.0f));
     scene.props.push_back(Prop("PROP_TABLE", Vec3(2.4f, 0.0f, 1.4f), 0.0f));
     scene.props.push_back(Prop("PROP_TABLE", Vec3(-3.6f, 0.0f, 2.0f), 20.0f));
@@ -664,6 +742,10 @@ SceneDef BuildInterior()
     scene.props.push_back(Prop("PROP_WALL_LAMP", Vec3(0.6f, 2.55f, 5.05f), 180.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_CEILING_FAN", Vec3(0.2f, 3.34f, 2.4f), 0.0f, 1.0f, 0xFFFFFF, false));
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(0.6f, 0.0f, 4.9f), 180.0f, 1.0f, 0xFFFFFF, false));
+    // 室内一侧的门扇：铰链在右（x=1.35），推开后贴向室内墙面。
+    scene.animProps.push_back(AnimProp("bar_door", AnimPropKind::DOOR,
+                                       Vec3(1.36f, 0.02f, 4.86f), 180.0f,
+                                       1.52f, 2.22f, -92.0f));
 
     scene.lights.push_back(Light(Vec3(-1.8f, 2.55f, -2.35f), 0xFFA04C, 3.2f, 9.0f));
     scene.lights.push_back(Light(Vec3(-0.2f, 2.55f, -2.35f), 0xFFB262, 2.2f, 7.0f));
@@ -766,6 +848,10 @@ SceneDef BuildHarbor()
     // ---- 卷帘门（东侧）与出口（西侧）----
     scene.props.push_back(Prop("PROP_ROLLER_DOOR", Vec3(11.9f, 0.0f, 0.0f), -90.0f));
     scene.props.push_back(Prop("PROP_DOOR_FRAME", Vec3(-11.9f, 0.0f, 7.0f), 90.0f, 1.0f, 0xFFFFFF, false));
+    // 西侧人行门：铰链在 z=7.75，往仓库内（+X）推开。
+    scene.animProps.push_back(AnimProp("harbor_door", AnimPropKind::DOOR,
+                                       Vec3(-11.88f, 0.02f, 7.76f), 90.0f,
+                                       1.5f, 2.2f, -90.0f));
 
     // ---- 集装箱与货堆 ----
     scene.props.push_back(Prop("PROP_CONTAINER", Vec3(-6.5f, 0.0f, -6.4f), 0.0f, 1.0f, 0x8FA8C4));

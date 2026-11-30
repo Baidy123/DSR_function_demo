@@ -39,6 +39,23 @@ struct NpcInstance {
 };
 
 /**
+ * @brief 可交互动画构件的运行时实例（门扇 / 门帘）。
+ */
+struct AnimPropInstance {
+    std::string id;
+    AnimPropKind kind = AnimPropKind::DOOR;
+    const Mesh* mesh = nullptr;
+    Vec3 position;
+    float yaw = 0.0f;
+    float openAngle = 0.0f;  ///< 门扇完整推开的角度（带符号，弧度）。
+    float width = 1.5f;
+    float height = 2.2f;
+    float openSpeed = 3.2f;
+    float open = 0.0f;       ///< 当前开度（0 关闭，1 全开）。
+    float target = 0.0f;     ///< 目标开度。
+};
+
+/**
  * @brief 3D 场景渲染器：房间、道具、角色、子弹与掉落物。
  */
 class GameRenderer {
@@ -100,6 +117,28 @@ public:
                         const Player& player, bool alarm);
 
     /**
+     * @brief 推进一步门扇/门帘的开合动画。
+     * @param [IN] dt 帧间隔（秒）。
+     */
+    void UpdateAnimProps(float dt);
+
+    /**
+     * @brief 设置某个可动画构件的开合状态。
+     * @param [IN] id 构件标识（与场景 `AnimPropDef::id` 一致）。
+     * @param [IN] open true 打开，false 关闭。
+     * @param [IN] instant true 时立即到位，不做插值。
+     */
+    void SetAnimPropOpen(const std::string& id, bool open,
+                         bool instant = false);
+
+    /**
+     * @brief 查询某个可动画构件的开度。
+     * @param [IN] id 构件标识。
+     * @return 0 关闭…1 全开；未找到返回 0。
+     */
+    float AnimPropOpen(const std::string& id) const;
+
+    /**
      * @brief 初始化角色头像（3D 胸像渲染到 64×64 纹理）。
      * @return 成功返回 true。
      */
@@ -152,6 +191,7 @@ private:
     void DrawBullet(const Bullet& bullet) const;
     void DrawPickup(const Pickup& pickup) const;
     void DrawParticle(const Particle& particle) const;
+    void DrawAnimProps() const;
     Vec3 MuzzlePosition(const Player& player) const;
 
     RenderDevice* m_device = nullptr;
@@ -162,8 +202,11 @@ private:
     const Mesh* m_cube = nullptr;
     const Mesh* m_shadowMesh = nullptr;
     const Mesh* m_sphere = nullptr;
+    const Mesh* m_doorMesh = nullptr;      ///< 单位门扇（铰链在 x=0、底面在 y=0）。
+    const Mesh* m_curtainMesh = nullptr;   ///< 单位门帘片（以 x=0 居中、底面在 y=0）。
 
     std::vector<PropInstance> m_props;
+    std::vector<AnimPropInstance> m_animProps;
     std::vector<const PropInstance*> m_transparentProps;
     std::vector<ContactShadow> m_contactShadows;
     RenderTarget m_portraits[CHARACTER_COUNT];

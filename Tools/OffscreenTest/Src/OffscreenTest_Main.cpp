@@ -5,6 +5,7 @@
 #include "Shared_Log.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <cstdio>
@@ -59,9 +60,11 @@ struct Options {
     std::string output;
     std::string meshes = offscreen::DEFAULT_MESH_DIR;
     std::string pose = "none";
+    std::string openProp;
     int frames = offscreen::DEFAULT_FRAMES;
     bool endingWait = false;
     bool flow = false;
+    bool combat = false;
     bool hasPlayer = false;
     float playerX = 0.0f;
     float playerZ = 0.0f;
@@ -96,6 +99,8 @@ Options ParseOptions(int argc, char** argv)
             options.meshes = argv[++i];
         } else if (arg == "--pose" && i + 1 < argc) {
             options.pose = argv[++i];
+        } else if (arg == "--open" && i + 1 < argc) {
+            options.openProp = argv[++i];
         } else if (arg == "--player" && i + 2 < argc) {
             options.playerX = static_cast<float>(std::atof(argv[++i]));
             options.playerZ = static_cast<float>(std::atof(argv[++i]));
@@ -106,6 +111,8 @@ Options ParseOptions(int argc, char** argv)
             options.endingWait = std::string(argv[++i]) == "wait";
         } else if (arg == "--flow") {
             options.flow = true;
+        } else if (arg == "--combat") {
+            options.combat = true;
         }
     }
     if (options.output.empty()) {
@@ -232,6 +239,70 @@ int RunFlow(GameApp& app)
     return failed == 0 ? 0 : 1;
 }
 
+int RunCombat(GameApp& app)
+{
+    int passed = 0;
+    int failed = 0;
+    auto expect = [&](bool condition, const char* name) {
+        if (condition) {
+            ++passed;
+            std::printf("[PASS] %s\n", name);
+        } else {
+            ++failed;
+            std::printf("[FAIL] %s\n", name);
+        }
+    };
+
+    app.DebugLoadScene(SceneId::IRON_HARBOR);
+    expect(app.DebugAliveEnemies() > 0, "Combat: enemies spawned");
+
+    // 1) 准星压在敌人身上：连续开火必须真的造成伤害。
+    const float healthBefore = app.DebugEnemyHealth();
+    int shots = 0;
+    for (int i = 0; i < 8; ++i) {
+        bool aimed = false;
+        for (size_t e = 0; e < 16; ++e) {
+            if (app.DebugAimAtEnemy(e)) {
+                aimed = true;
+                break;
+            }
+        }
+        if (!aimed) {
+            break;
+        }
+        app.DebugFireWeapon();
+        ++shots;
+        for (int frame = 0; frame < 15; ++frame) {
+            app.Update(1.0f / 60.0f);
+        }
+    }
+    expect(shots > 0, "Combat: weapon fired");
+    expect(app.DebugEnemyHealth() < healthBefore,
+           "Combat: aimed shots damage enemies");
+
+    // 2) 鼠标抬向天空时，弹道俯仰必须被限制在很小的角度内，
+    //    否则子弹会先撞天花板再消失，看起来像“打不到人”。
+    app.DebugAimAtSky(20.0f, 7.0f);
+    app.DebugFireWeapon();
+    const Vec3 dir = app.DebugLastBulletDirection();
+    const float horizontal =
+        std::sqrt(dir.x * dir.x + dir.z * dir.z);
+    const float pitch = std::atan2(dir.y, horizontal);
+    expect(std::fabs(pitch) <= AIM_PITCH_LIMIT + 0.02f,
+           "Combat: upward aim is pitch-clamped");
+    expect(app.DebugActiveBullets() > 0, "Combat: bullet stays in flight");
+
+    // 3) 天空方向的子弹飞出一段距离后仍应存在：旧实现会在几帧内撞天花板消失。
+    for (int frame = 0; frame < 10; ++frame) {
+        app.Update(1.0f / 60.0f);
+    }
+    expect(app.DebugActiveBullets() > 0,
+           "Combat: sky-aimed bullet survives 0.17 s");
+
+    std::printf("Combat summary: PASSED=%d FAILED=%d\n", passed, failed);
+    return failed == 0 ? 0 : 1;
+}
+
 void ApplyView(GameApp& app, const Options& options)
 {
     if (options.scene == "street") {
@@ -303,6 +374,13 @@ int main(int argc, char** argv)
         return result;
     }
 
+    if (options.combat) {
+        const int result = RunCombat(app);
+        app.Shutdown();
+        LogShutdown();
+        return result;
+    }
+
     ApplyView(app, options);
     if (options.hasPlayer) {
         app.DebugSetPlayerPosition(options.playerX, options.playerZ);
@@ -313,6 +391,10 @@ int main(int argc, char** argv)
         app.DebugSetMeleePose(true);
     } else if (options.pose == "walk") {
         app.DebugSetWalkPose(true);
+    }
+    if (!options.openProp.empty()) {
+        // 门扇/门帘：先开再推进帧，可以拍下开合过程与全开态。
+        app.DebugSetAnimPropOpen(options.openProp, true);
     }
     app.SetCaptureMode(true);
     for (int frame = 0; frame < options.frames; ++frame) {

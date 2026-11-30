@@ -115,6 +115,47 @@ public:
     void DebugSetAimPose(bool enabled) { m_debugAimPose = enabled; }
     void DebugSetMeleePose(bool enabled) { m_debugMeleePose = enabled; }
 
+    /**
+     * @brief 无头截图用：直接设置门/门帘的开合。
+     * @param [IN] id 构件标识（`AnimPropDef::id`）。
+     * @param [IN] open 是否打开。
+     * @param [IN] instant 是否跳过插值。
+     */
+    void DebugSetAnimPropOpen(const std::string& id, bool open,
+                              bool instant = false)
+    {
+        m_renderer.SetAnimPropOpen(id, open, instant);
+    }
+
+    /**
+     * @brief 无头测试用：把准星对准第 index 个存活敌人。
+     * @param [IN] index 敌人下标。
+     * @return 对上了返回 true。
+     */
+    bool DebugAimAtEnemy(size_t index);
+
+    /**
+     * @brief 无头测试用：把准星对准一个远处的上方点（模拟“鼠标抬向天空”）。
+     * @param [IN] distance 水平距离（米）。
+     * @param [IN] height 目标点高度（米）；高于枪口即会出现上抛弹道。
+     */
+    void DebugAimAtSky(float distance, float height);
+
+    /** @brief 无头测试用：走一次真实开火逻辑（含弹药、冷却检查）。 */
+    void DebugFireWeapon() { FirePlayerWeapon(); }
+
+    /** @brief 无头测试用：存活敌人的血量之和。 */
+    float DebugEnemyHealth() const;
+
+    /** @brief 无头测试用：当前在飞的子弹数。 */
+    int DebugActiveBullets() const;
+
+    /**
+     * @brief 无头测试用：最近一次发射的子弹方向。
+     * @return 归一化方向；尚未开火时为零向量。
+     */
+    Vec3 DebugLastBulletDirection() const { return m_lastBulletDirection; }
+
     MainStage DebugMainStage() const { return m_quest.main; }
     SideStage DebugSideStage() const { return m_quest.side; }
     GameMode DebugMode() const { return m_mode; }
@@ -261,6 +302,7 @@ private:
     bool m_debugMeleePose = false;
 
     int m_noGearToastCooldown = 0;
+    Vec3 m_lastBulletDirection;   ///< 最近一次发射方向（无头测试断言用）。
     Rng m_rng{0x51EEDu};
 };
 

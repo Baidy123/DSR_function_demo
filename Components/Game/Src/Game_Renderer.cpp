@@ -75,6 +75,65 @@ bool GameRenderer::Initialize(RenderDevice* device, MeshLibrary* meshes,
     sphereBuilder.SetPattern(8);
     sphereBuilder.AddSphere(Vec3(0.0f, 0.0f, 0.0f), 0.5f, 8, 5);
     m_sphere = m_meshes->AddMesh(sphereBuilder.Finish("FX_SPHERE"), "FX_SPHERE");
+
+    // ---- 可交互动画构件：单位尺寸的门扇与门帘片 ----
+    // 门扇：铰链在 x=0、底面在 y=0，向 +X 展开 1 m；实例里按 (宽, 高, 1) 缩放后
+    // 绕铰链旋转，所以同一份网格可以给所有门复用。
+    MeshBuilder doorBuilder;
+    doorBuilder.BeginPart("leaf", Vec3());
+    doorBuilder.SetUvScale(1.2f);
+    doorBuilder.SetColor(Color(0.36f, 0.23f, 0.14f, 1.0f));
+    doorBuilder.SetPattern(2);
+    doorBuilder.SetMaterial(static_cast<int>(SurfaceMaterial::WOOD));
+    doorBuilder.AddBox(Vec3(0.5f, 0.5f, 0.0f), Vec3(0.5f, 0.5f, 0.022f));
+    // 两面各压两条凹板线，避免整扇门是一块光板。
+    doorBuilder.SetColor(Color(0.26f, 0.16f, 0.10f, 1.0f));
+    for (int face = 0; face < 2; ++face) {
+        const float z = face == 0 ? 0.024f : -0.024f;
+        doorBuilder.AddBox(Vec3(0.5f, 0.74f, z), Vec3(0.33f, 0.22f, 0.006f));
+        doorBuilder.AddBox(Vec3(0.5f, 0.30f, z), Vec3(0.33f, 0.18f, 0.006f));
+    }
+    // 门上的磨砂小窗（暖光），从街上看是一块发亮的方形，读得出“门”。
+    doorBuilder.SetColor(Color(0.95f, 0.72f, 0.42f, 1.0f));
+    doorBuilder.SetPattern(14);
+    doorBuilder.SetMaterial(static_cast<int>(SurfaceMaterial::EMISSIVE));
+    doorBuilder.AddBox(Vec3(0.5f, 0.80f, 0.0f), Vec3(0.15f, 0.09f, 0.024f));
+    // 黄铜把手与下摆踢板。
+    doorBuilder.SetColor(Color(0.72f, 0.55f, 0.24f, 1.0f));
+    doorBuilder.SetPattern(0);
+    doorBuilder.SetMaterial(static_cast<int>(SurfaceMaterial::METAL_POLISHED));
+    doorBuilder.AddBox(Vec3(0.88f, 0.52f, 0.06f), Vec3(0.035f, 0.10f, 0.02f));
+    doorBuilder.AddBox(Vec3(0.88f, 0.52f, -0.06f), Vec3(0.035f, 0.10f, 0.02f));
+    doorBuilder.SetColor(Color(0.32f, 0.34f, 0.36f, 1.0f));
+    doorBuilder.SetPattern(3);
+    doorBuilder.SetMaterial(static_cast<int>(SurfaceMaterial::METAL_MATTE));
+    doorBuilder.AddBox(Vec3(0.5f, 0.07f, 0.0f), Vec3(0.48f, 0.07f, 0.026f));
+    m_doorMesh = m_meshes->AddMesh(doorBuilder.Finish("FX_DOOR_LEAF"),
+                                   "FX_DOOR_LEAF");
+
+    // 门帘：以 x=0 为中心的竖直布片，竖向褶皱用交替前后的小块模拟。
+    // 收拢时只压窄 X，不改几何，因此两片布会自然“堆”到门框两侧。
+    MeshBuilder curtainBuilder;
+    curtainBuilder.BeginPart("panel", Vec3());
+    curtainBuilder.SetUvScale(1.8f);
+    curtainBuilder.SetPattern(5);
+    curtainBuilder.SetMaterial(static_cast<int>(SurfaceMaterial::FABRIC));
+    const int folds = 9;
+    for (int i = 0; i < folds; ++i) {
+        const float x0 = static_cast<float>(i) / folds - 0.5f;
+        const float x1 = static_cast<float>(i + 1) / folds - 0.5f;
+        const float shade = (i % 2 == 0) ? 0.42f : 0.32f;
+        curtainBuilder.SetColor(Color(shade, 0.13f, 0.18f, 1.0f));
+        const float z = (i % 2 == 0) ? 0.014f : -0.014f;
+        curtainBuilder.AddBox(Vec3((x0 + x1) * 0.5f, 0.5f, z),
+                              Vec3((x1 - x0) * 0.5f * 0.96f, 0.5f, 0.010f));
+    }
+    // 上下卷边（深一档），让帘子有重量感。
+    curtainBuilder.SetColor(Color(0.22f, 0.08f, 0.11f, 1.0f));
+    curtainBuilder.AddBox(Vec3(0.0f, 0.985f, 0.0f), Vec3(0.5f, 0.015f, 0.028f));
+    curtainBuilder.AddBox(Vec3(0.0f, 0.015f, 0.0f), Vec3(0.5f, 0.015f, 0.028f));
+    m_curtainMesh = m_meshes->AddMesh(curtainBuilder.Finish("FX_CURTAIN"),
+                                      "FX_CURTAIN");
     return true;
 }
 
@@ -178,7 +237,90 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
             m_transparentProps.push_back(&prop);
         }
     }
+
+    // 可交互动画构件：门扇与门帘共用单位网格，这里只记录实例参数。
+    m_animProps.clear();
+    for (const AnimPropDef& def : scene.animProps) {
+        AnimPropInstance inst;
+        inst.id = def.id;
+        inst.kind = def.kind;
+        inst.mesh = def.kind == AnimPropKind::DOOR ? m_doorMesh : m_curtainMesh;
+        inst.position = def.position;
+        inst.yaw = def.yawDegrees * PI / 180.0f;
+        inst.openAngle = def.openAngleDegrees * PI / 180.0f;
+        inst.width = def.width;
+        inst.height = def.height;
+        inst.openSpeed = def.openSpeed;
+        inst.open = def.startOpen ? 1.0f : 0.0f;
+        inst.target = inst.open;
+        m_animProps.push_back(inst);
+    }
     return true;
+}
+
+void GameRenderer::UpdateAnimProps(float dt)
+{
+    for (AnimPropInstance& prop : m_animProps) {
+        if (prop.open == prop.target) {
+            continue;
+        }
+        prop.open = MoveTowards(prop.open, prop.target, prop.openSpeed * dt);
+    }
+}
+
+void GameRenderer::SetAnimPropOpen(const std::string& id, bool open,
+                                   bool instant)
+{
+    for (AnimPropInstance& prop : m_animProps) {
+        if (prop.id != id) {
+            continue;
+        }
+        prop.target = open ? 1.0f : 0.0f;
+        if (instant) {
+            prop.open = prop.target;
+        }
+    }
+}
+
+float GameRenderer::AnimPropOpen(const std::string& id) const
+{
+    for (const AnimPropInstance& prop : m_animProps) {
+        if (prop.id == id) {
+            return prop.open;
+        }
+    }
+    return 0.0f;
+}
+
+void GameRenderer::DrawAnimProps() const
+{
+    for (const AnimPropInstance& prop : m_animProps) {
+        if (prop.mesh == nullptr) {
+            continue;
+        }
+        // smoothstep：起步和收尾都慢一点，避免门扇一帧内“啪”地弹开。
+        const float e = prop.open * prop.open * (3.0f - 2.0f * prop.open);
+        if (prop.kind == AnimPropKind::DOOR) {
+            const Mat4 world =
+                Mat4::Scale(Vec3(prop.width, prop.height, 1.0f)) *
+                Mat4::RotationY(prop.yaw + prop.openAngle * e) *
+                Mat4::Translation(prop.position);
+            m_device->DrawMesh(*prop.mesh, world, WHITE);
+            continue;
+        }
+        // 门帘：两片各自从门框一侧向内收，收到底只剩门框边的一条。
+        const float half = prop.width * 0.5f;
+        const float sc = 1.0f - 0.68f * e;
+        const Vec3 right(std::cos(prop.yaw), 0.0f, -std::sin(prop.yaw));
+        for (int i = 0; i < 2; ++i) {
+            const float sgn = (i == 0) ? -1.0f : 1.0f;
+            const float offset = sgn * (half - half * 0.5f * sc);
+            const Mat4 world = Mat4::Scale(Vec3(half * sc, prop.height, 1.0f)) *
+                               Mat4::RotationY(prop.yaw) *
+                               Mat4::Translation(prop.position + right * offset);
+            m_device->DrawMesh(*prop.mesh, world, WHITE);
+        }
+    }
 }
 
 void GameRenderer::DrawShadow(const Vec3& position, float radius, float alpha)
@@ -273,6 +415,9 @@ void GameRenderer::DrawScene(const SceneDef& scene, const Player& player,
                            Mat4::Translation(prop.position);
         m_device->DrawMesh(*prop.mesh, world, prop.tint);
     }
+
+    // 门扇与门帘：位置随交互开合，绘制在静态道具之后、角色之前。
+    DrawAnimProps();
 
     // NPC
     for (const NpcInstance& npc : npcs) {
