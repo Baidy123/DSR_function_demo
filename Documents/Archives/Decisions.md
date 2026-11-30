@@ -1,6 +1,6 @@
 # Decisions
 
-Last-Modified: 2026-12-01T12:40:00+08:00
+Last-Modified: 2026-12-01T16:20:00+08:00
 
 本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design/`，具体约束见 `../Rules/`。
 状态：`active / superseded / deprecated`。
@@ -16,6 +16,9 @@ Last-Modified: 2026-12-01T12:40:00+08:00
 | D-2026-12-01-07 | active | 相机采用“区域机位 + 位置跟随”，不跟随鼠标、不做自由环视 | R-ART-002、F-GAME-001 |
 | D-2026-12-01-08 | active | 玻璃走透明队列（测试深度不写深度），alpha 由菲涅尔控制，不做真实折射 | F-REND-002 |
 | D-2026-12-01-09 | active | UI 采用即时模式 `SpriteBatch` 绘制，不引入保留模式控件树；单一来源落在布局常量与几何函数 | R-CODE-009 |
+| D-2026-12-01-10 | active | 弹道俯仰限制 ±6° + 准星压身时吸附胸口；瞄准落点永远落在地面平面，绝不允许“落到天上” | F-GAME-002、`Design/Gameplay.md` §4 |
+| D-2026-12-01-11 | active | 门扇/门帘由渲染层生成单位网格 + 场景只描述 `AnimPropDef`；不写进 `.fcm`（原点约定冲突） | F-WORLD-003、F-GAME-006、`Design/Technical.md` §11.6 |
+| D-2026-12-01-12 | active | 临街橱窗统一用镀膜玻璃（材质 12）+ 明亮发光背板；透明 alpha 只能在着色器里按材质白名单处理 | F-REND-002、`Design/Art.md` §3.3 |
 
 ## 变更规则
 

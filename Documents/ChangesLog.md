@@ -1,10 +1,26 @@
 # Documents ChangesLog
 
-Last-Modified: 2026-12-01T13:20:00+08:00
+Last-Modified: 2026-12-01T16:20:00+08:00
 
 本文件管理 `Documents/` 根级文档（`README.md`、`ChangesLog.md`、`Test_Plan.md`、
 `Tasks/`、`Archives/`）与仓库根 `AGENTS.md` 的变更；`Rules/` 与 `Design/` 各自有独立 ChangesLog。
 最新在最上方。
+
+## 2026-12-01T16:20:00+08:00 · CS-2026-12-01-08
+- 类型：文档结构 / 任务生命周期
+- 对象：R-DOC-007、R-DOC-008、F-WORLD-003、F-GAME-006
+- 变更：
+  1. 按 R-DOC-007 删除上一轮已完成的 `Tasks/Doc_Restructure/`、`Tasks/Scene_Visual_Pass/`（历史用 `git show` 查阅）；
+  2. 新增本轮 `Tasks/Scene_Polish/{Plan,Progress,Report}.md`；
+  3. `Documents/README.md` 新增 F-WORLD-003、F-GAME-006，Task 表改为本轮任务，当前重点更新；
+  4. `Documents/Test_Plan.md` 新增 §3.1 战斗回归（`--combat`）与 §3.2 交互动画截图（`--open`）；
+  5. `Archives/Decisions.md` 追加 D-2026-12-01-10…12；`Archives/Agent_Memory.md` 追加本轮简报。
+- 原因：本轮跨 `World` / `Render` / `Game` / `Tools` 四个域，按 R-DOC-005/R-DOC-009 必须建任务；
+  上一轮任务已完成，必须在开新一轮时清理（R-DOC-007）。
+- 影响文件：`Documents/Tasks/**`、`Documents/README.md`、`Documents/Test_Plan.md`、
+  `Documents/Archives/{Decisions,Agent_Memory}.md`、本文件。
+- 验证：`UnitTests` 103 PASSED；`--flow` 25 PASSED；`--combat` 6 PASSED；
+  `--open bar_door` / `--open booth_curtain` 截图三态正常；`git log -- Documents/Tasks/Doc_Restructure` 仍可考古。
 
 ## 2026-12-01T13:20:00+08:00 · CS-2026-12-01-05
 - 类型：文档修复 / 漂移收敛
