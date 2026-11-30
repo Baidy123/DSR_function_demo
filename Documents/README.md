@@ -1,27 +1,122 @@
-# Documents 索引
+# Ember of Free City — 文档索引
 
-> 文档按“规则 → 记忆 → 设计 → 验收”的顺序阅读。所有文件均为 UTF-8（无 BOM）+ LF。
+Last-Modified: 2026-12-01T12:40:00+08:00
+
+本文件是 `Documents/` 的**唯一目录索引与状态摘要**。详细行为以 `Design/` 与 `Rules/` 为准；
+本文件不复制规格正文（R-DOC-004）。入口与工作方式见仓库根 `AGENTS.md`。
+
+## 1. 目录结构
+
+```text
+AGENTS.md                     # 仓库根：阅读顺序、优先级、每轮文档义务、任务分级
+Documents/
+  README.md                   # 本文件
+  ChangesLog.md               # 根级文档（索引/任务/归档）变更流水
+  Rules/                      # 当前有效约束（R-* ID）
+  Design/                     # 当前有效设定与行为（F-* ID）
+  Tasks/                      # 大任务 Plan / Progress / Report
+  Archives/                   # 轮次简报与非规则类决策
+  Test_Plan.md                # 工具用法、用例覆盖、视觉验收清单
+  场景剧本.docx                # 唯一原始设定（二进制，只读）
+```
+
+## 2. 阅读顺序
+
+1. 本文件的 Feature / Task 状态表，决定下一步读哪份文件；
+2. 与任务相关的 `Rules/*.md`（至少 `Documentation.md` 与 `Scope.md`）；
+3. 与任务相关的 `Design/*.md`；
+4. 需要“为什么”时读 `Archives/Decisions.md`；
+5. 大任务读 `Tasks/<Task>/Plan.md`；
+6. `Archives/Agent_Memory.md` 只在需要了解上一轮做了什么时浏览，不作为规范。
+
+## 3. 规则索引（`Rules/`）
+
+| 文件 | 范围 | 主要 ID |
+| --- | --- | --- |
+| `Scope.md` | 项目定位、完成标准、非目标、创作边界（最高优先级） | R-SCOPE-001…004 |
+| `Layout_Naming.md` | 目录结构、目录硬性规则、文件与标识符命名 | R-LAYOUT、R-NAME-001…006 |
+| `Code.md` | C++17、RAII、分层、头文件、注释契约、错误处理、布局来源唯一 | R-CODE-001…009 |
+| `Build.md` | 构建入口、目录登记、静态链接、D3D11、RCDATA、`-Wall`、产物命名 | R-BUILD-001…007 |
+| `Assets.md` | UTF-8/LF、禁止二进制、美术三来源、图案+材质成对、路径与密钥 | R-ASSET-001…008 |
+| `Art_Interaction.md` | 分辨率与放大、世界尺度、色板、场景氛围、UI 风格、交互反馈 | R-ART-001…008 |
+| `Testing.md` | 针对性测试、无头、工具分工、断言、中间态、提交前清单 | R-TEST-001…008 |
+| `Repository_Git.md` | 提交身份、分支、按节点提交、不推送、`Temp/`、工作区检查 | R-GIT-001…006 |
+| `Documentation.md` | 每轮文档义务、ChangesLog、任务生命周期、简报、收口对账 | R-DOC-001…012 |
+
+## 4. 设计索引（`Design/`）
 
 | 文件 | 内容 | 何时读 |
 | --- | --- | --- |
-| `Project_Rules.md` | 最高约束：定位、创作边界、目录/命名/代码/构建/资源/测试/Git 规范 | 动任何文件之前 |
-| `Agent_Mem.md` | 当前状态、本轮改动、下一步、已知问题、接口契约、阶段日志 | 接手任务时 |
-| `Design_World.md` | 世界观、地理、势力、基调、动线 | 写剧情或搭场景时 |
-| `Design_Characters.md` | 四名原始角色 + 两类敌人 + 骨架与头像规格 | 改角色或对白时 |
-| `Design_Art.md` | 渲染规格、光照模型、程序化图案、`.fcm` 格式、UI 视觉 | 调画面时 |
-| `Design_Gameplay.md` | 操作、移动与相机、战斗、商店、任务、交互清单 | 改玩法时 |
-| `Design_Story.md` | 主线/支线结构、台词基调、结局、数据结构 | 改剧情时 |
-| `Design_Technical.md` | 组件职责、渲染管线、数学约定、文字渲染、性能预算、技术债 | 改引擎时 |
-| `Test_Plan.md` | 工具用法、用例覆盖、视觉验收清单、回归重点 | 验证与提交前 |
+| `World.md` | 世界观、地理、势力、基调、空间动线 | 写剧情或搭场景时 |
+| `Characters.md` | 四名原始角色 + 三类敌人 + 配色与强度 | 改角色或对白时 |
+| `Story.md` | 主线/支线结构、台词基调、结局、数据结构 | 改剧情时 |
+| `Gameplay.md` | 操作、移动与相机、战斗、商店、任务、交互 | 改玩法时 |
+| `Art.md` | 渲染规格、光照模型、图案与材质表、`.fcm` 格式、UI 视觉 | 调画面时 |
+| `Technical.md` | 组件职责、渲染管线、数学约定、文字渲染、性能预算、技术债、**接口契约** | 改引擎或改接口时 |
 
-## 原始输入
+## 5. Feature 状态
 
-- `场景剧本.docx`：唯一的原始设定来源。角色姓名、身份、性格、关系不可改写。
-  由于是二进制文档，内容已转写进 `Design_Story.md` 与 `Design_Characters.md`；冲突时以原始剧本为准。
+状态：`planned / in_progress / implemented / verified / deprecated`。
 
-## 维护规则
+| ID | 功能 | 状态 | 规格文件 | 验收 |
+| --- | --- | --- | --- | --- |
+| F-CORE-001 | 组件分层与依赖方向 | verified | `Design/Technical.md` | 审查 include 方向 |
+| F-CORE-002 | 构建与单文件产物 | verified | `Design/Technical.md` | `make release TARGET_FILE_NAME=TargetDev` |
+| F-REND-001 | 3D 管线与后处理 | verified | `Design/Technical.md` | `OffscreenTest` 截图 |
+| F-REND-002 | 程序化图案与材质 | verified | `Design/Art.md` | 截图确认材质差异 |
+| F-REND-003 | 文字渲染与 UI 高清化 | verified | `Design/Art.md` | 截图文字锐利 |
+| F-WORLD-001 | 场景与地形体块 | verified | `Design/World.md`、`Design/Art.md` | 三场景截图 |
+| F-WORLD-002 | 碰撞世界 | verified | `Design/Technical.md` | `UnitTests` 碰撞组 |
+| F-CHAR-001 | 骨骼与角色建模 | verified | `Design/Characters.md`、`Design/Technical.md` | `--pose` 截图 |
+| F-CHAR-002 | 敌人类型与强度 | verified | `Design/Characters.md` | `--flow` 遭遇战 |
+| F-GAME-001 | 移动与相机 | verified | `Design/Gameplay.md` | `--flow`、机位截图 |
+| F-GAME-002 | 战斗与武器槽 | verified | `Design/Gameplay.md` | `UnitTests`、`--pose aim\|melee` |
+| F-GAME-003 | 交互与对话（含快进） | verified | `Design/Gameplay.md` | `UnitTests`、`--ui dialogue` |
+| F-GAME-004 | 商店 / 背包 / 任务日志 | verified | `Design/Gameplay.md` | `UnitTests` |
+| F-GAME-005 | HUD / 暂停 / 死亡 / 结局 | verified | `Design/Gameplay.md` | `--flow` |
+| F-STORY-001 | 主线闭环 | verified | `Design/Story.md` | `UnitTests`、`--flow` |
+| F-STORY-002 | 支线：点唱机 | verified | `Design/Story.md` | `UnitTests`、`--flow` |
+| F-AUDIO-001 | 程序化音频 | verified | `Design/Technical.md` | 运行期听感 |
+| F-TOOL-001 | 单元测试 | verified | `Test_Plan.md` | `UnitTests` 103/103 |
+| F-TOOL-002 | 离屏测试 | verified | `Test_Plan.md` | `--flow` 25/25 |
+| F-DOC-001 | 文档体系 | verified | `Rules/Documentation.md` | 本轮 R-DOC-011 检查 |
 
-1. 改动行为 → 同步 `Design_*`；改动状态 → 同步 `Agent_Mem.md`。
-2. 新增工具 → 同步 `Tools/README.md` 与 `Test_Plan.md`。
-3. 不在文档里写机器绝对路径；路径一律相对仓库根目录。
-4. 文档保持短句与表格，避免长篇叙述。
+## 6. Task 状态
+
+状态：`planned / active / done / blocked`。
+
+| Task | 状态 | 说明 |
+| --- | --- | --- |
+| `Doc_Restructure` | done | 本轮文档体系结构化改建；文档保留，下一轮按 R-DOC-007 清理 |
+| `Scene_Visual_Pass` | done | 画面质感与场景建模专项（M0–M7）；待下一轮开始时清理 |
+
+已完成的任务目录不在本轮删除（R-DOC-008）；需要旧内容时用
+`git log -- Documents/Tasks/<Task>` 与 `git show <commit>:.../Report.md`。
+
+## 7. 当前重点
+
+1. 战斗手感：命中停顿、屏幕震动、弹道拖尾与曳光弹颜色细分（F-GAME-002）。
+2. 敌人可读性：打手加“举棒起手”预告，让玩家能判断是否拉开（F-CHAR-002）。
+3. 场景：铁港西侧机位仍被西墙占去一块，可加货架或广告牌丰富立面（F-WORLD-001）。
+4. 材质：玻璃是平面且无折射，只用菲涅尔控制 alpha（F-REND-002）。
+5. 音频：场景切换时确认音源不叠加；警报循环需要显式停止（F-AUDIO-001）。
+6. 文本纹理缓存无上限，长期运行建议字形图集或 LRU（技术债，见 `Design/Technical.md` §10）。
+
+## 8. 历史索引
+
+旧文档已合并进本轮结构，只在需要考古时按提交查看：
+
+| 提交 | 内容 | 查看命令 |
+| --- | --- | --- |
+| 本轮规则拆分之前 | `Documents/Project_Rules.md` 原文（12 章单文件） | `git log --all -- Documents/Project_Rules.md` |
+| 本轮设计迁移之前 | `Documents/Agent_Mem.md` 原文（状态/历史/契约/日志） | `git log --all -- Documents/Agent_Mem.md` |
+| 本轮设计迁移之前 | `Documents/Design_*.md` 六份原文 | `git log --all -- Documents/Design_Technical.md` |
+| 本轮任务化之前 | `Documents/Dev_Plan.md` 原文 | `git log --all -- Documents/Dev_Plan.md` |
+
+## 9. 维护规则
+
+1. 改动行为 → 同步 `Design/`；改动约束 → 同步 `Rules/`；两者都要在对应 `ChangesLog.md` 记录。
+2. 改动状态 → 同步本文件 §5/§6/§7，并确保与 `Design/*.md` 顶部状态表一致（R-DOC-011）。
+3. 新增工具 → 同步 `Tools/README.md` 与 `Test_Plan.md`（R-TEST-004）。
+4. 不在文档里写机器绝对路径；路径一律相对仓库根目录（R-ASSET-007）。
+5. 文档保持短句与表格，避免长篇叙述；本文件只做索引，不写规格。

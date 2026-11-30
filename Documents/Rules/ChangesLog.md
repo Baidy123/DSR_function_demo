@@ -21,5 +21,5 @@ Last-Modified: 2026-12-01T12:00:00+08:00
   - R-DOC-001…012 全套文档台账与对账规则。
 - 原因：规则单文件混装且无稳定 ID，无法被引用、无法对账；`Agent_Mem.md` 同时承载状态/历史/契约导致漂移（已发现测试基线 93 与 103 并存、渲染分辨率描述过期）。
 - 影响文件：`Documents/Rules/*.md`（新增 9 个 + 本日志）、`Documents/Project_Rules.md`（删除）、`AGENTS.md`、`Documents/README.md`。
-- 验证：逐条对照原 `Project_Rules.md` §1–§12，无条款丢失（§11 见上文拆分映射）；`git show HEAD:Documents/Project_Rules.md` 可核对原文；R-ART-001 依据 `Render_Device.cpp:1758-1785` 与 `Shared_Types.hpp:14-23`；R-ASSET-005 依据 `Render_Device.cpp:1078-1091`（顶点 56 字节布局）。
+- 验证：逐条对照原 `Project_Rules.md` §1–§12，无条款丢失（§11 见上文拆分映射）；原文用 `git log --all -- Documents/Project_Rules.md` 定位后用 `git show <hash>^:Documents/Project_Rules.md` 核对；R-ART-001 依据 `Render_Device.cpp:1758-1785` 与 `Shared_Types.hpp:14-23`；R-ASSET-005 依据 `Render_Device.cpp:1078-1091`（顶点 56 字节布局）。
 - 取代/关联：D-2026-12-01-01。

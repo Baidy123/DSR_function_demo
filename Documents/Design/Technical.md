@@ -1,6 +1,6 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-01T12:20:00+08:00
+Last-Modified: 2026-12-01T13:20:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -226,8 +226,11 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 
 - `GameApp::SetCaptureMode(bool)`：截图模式，渲染到离屏 `1440×810` 目标。
 - `DebugSetWalkPose(bool)` / `DebugSetAimPose(bool)` / `DebugSetMeleePose(bool)`：无头截图时固定姿态。
-- `OffscreenTest --pose aim|melee|walk`、`--scene bar|street|harbor`、`--ui dialogue`、`--flow`。
-- 命令行：`--walk`、`--px <x> --pz <z>`。
+- `OffscreenTest` 参数（以 `Tools/OffscreenTest/Src/OffscreenTest_Main.cpp` 的解析为准）：
+  `--scene title|street|bar|harbor`、`--ui none|dialogue|shop|journal|ending|death|pause`、
+  `--pose none|aim|melee|walk`、`--frames <n>`、`--choice accept|wait`、`--player <x> <z>`、
+  `--out <path>`、`--meshes <dir>`、`--flow`。
+- 动画中间态用 `--frames` 逐帧推进 + 多次截图捕获（R-TEST-007）。
 
 ### 11.5 资产格式
 

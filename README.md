@@ -1,4 +1,4 @@
-# 余烬自由城 / Ember of Free City（`fish-dev` 分支）
+# 余烬自由城 / Ember of Free City（`fish_experiment` 分支）
 
 一个**纯手写 3D 小 Demo**：C++17 + Win32 + Direct3D 11，没有引擎、没有第三方运行时库、没有任何图片或音频文件。
 画面是复古低清多面体（low-poly）+ 像素化 CG，视觉方向参考 *SIGNALIS*：冷调环境 + 暖调实用光源。
@@ -32,7 +32,8 @@
 │  ├─ World/      场景体块/道具/灯光/机位/交互、碰撞世界
 │  ├─ Game/       角色骨架、渲染编排、剧情、任务、背包、商店、UI
 │  └─ Audio/      程序化音乐与音效（waveOut）
-├─ Documents/     规则、记忆、设计与验收文档
+├─ AGENTS.md     Agent 与人类协作者的入口（阅读顺序 / 优先级 / 每轮文档义务）
+├─ Documents/    索引、规则、设计、任务、归档与验收文档
 ├─ Resources/
 │  ├─ Meshes/Props/*.fcm   文本网格资产（UTF-8 + LF，可直接 diff）
 │  └─ Resources.rc         以 RCDATA 把 .fcm 打进 exe
@@ -90,7 +91,7 @@ make -C Tools                                            # 构建两个工具
 ```
 
 - 截图落在 `Temp/Screenshots/`，只写 `Temp/`，不进仓库。
-- 当前基线：`UnitTests` **93/93**，`OffscreenTest --flow` **25/25**。
+- 当前基线：`UnitTests` **103/103**，`OffscreenTest --flow` **25/25**。
 
 ---
 
@@ -110,8 +111,8 @@ make -C Tools                                            # 构建两个工具
 
 | 分支 | 内容 |
 | --- | --- |
-| `fish-dev` | 当前开发分支：三维重写、文本资产、程序化材质与美术 |
-| 其它分支 | 历史版本，仅作参考 |
+| `fish_experiment` | 当前开发分支：三维重写、文本资产、程序化材质与美术、文档体系改建 |
+| `fish-dev` / `dev` / `main` | 历史分支，仅作参考 |
 
 - 提交身份仅在本工作区生效：`DeepSeek-V4.1-Flash <>`。
 - 提交信息用简洁中文说明“改了什么 + 为什么”。
@@ -120,5 +121,6 @@ make -C Tools                                            # 构建两个工具
 
 ## 8. 文档
 
-从 `Documents/Project_Rules.md` 开始，然后读 `Documents/Agent_Mem.md`（当前状态 / 下一步 / 已知问题）。
-设计细节见 `Design_World`、`Design_Characters`、`Design_Art`、`Design_Gameplay`、`Design_Story`、`Design_Technical`，验收见 `Test_Plan`。
+从 `AGENTS.md` 开始（阅读顺序 / 优先级 / 每轮文档义务），然后看 `Documents/README.md` 的
+Feature 状态与当前重点。规则在 `Documents/Rules/`，设定与行为在 `Documents/Design/`，
+验收在 `Documents/Test_Plan.md`。

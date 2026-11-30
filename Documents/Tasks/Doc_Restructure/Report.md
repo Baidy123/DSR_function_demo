@@ -57,6 +57,8 @@ Documents/
 2. **引用真实**：所有相对路径指向本轮真实创建的文件；命令取自 `Tools/README.md`
    （`make -C Tools`、`UnitTests.exe`、`OffscreenTest.exe --flow/--scene/--ui/--pose`）；
    常量取自源码（`SKIP_HOLD_TIME = 0.4f`、`UI_WIDTH/HEIGHT = 480/270`、`INTERNAL_* = 720/405`）。
+   检查中发现旧记忆里的 `--walk`、`--px/--pz` 参数并不存在，已按 `OffscreenTest_Main.cpp`
+   的解析改为 `--player <x> <z>`、`--frames <n>`、`--choice`、`--meshes`。
 3. **无残留描述**：全仓无 `Project_Rules.md`、`Agent_Mem.md`（根级）、`Design_*`、`Dev_Plan.md` 的失效引用。
 4. **时间戳对齐**：CS-2026-12-01-01 → `Rules/*` 12:00；CS-…-02 → `Design/*` 12:20；
    CS-…-03 → `Archives/*`、`Documents/README.md`、`AGENTS.md` 12:40；CS-…-04 → `Tasks/*` 13:00；

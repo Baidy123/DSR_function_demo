@@ -32,7 +32,7 @@ Tools/
 | `UnitTests` | 纯逻辑测试：数学、碰撞、背包、任务、对话、剧情数据完整性 | 否 | `Tools/UnitTests/Build/UnitTests.exe` |
 | `OffscreenTest` | 隐藏窗口渲染真实场景/界面并截图；`--flow` 跑完整主线 | 是 | `Tools/OffscreenTest/Build/OffscreenTest.exe` + `Temp/Screenshots/*.bmp` |
 
-当前基线：`UnitTests` **93/93**，`OffscreenTest --flow` **25/25**。
+当前基线：`UnitTests` **103/103**，`OffscreenTest --flow` **25/25**。
 
 ---
 
@@ -96,7 +96,9 @@ make -C Tools clean
 
 1. 两个工具都必须**无头**运行：不创建可见窗口、不抢焦点、不抓屏、不移动鼠标。
 2. 截图一律写 `Temp/`，不允许写进 `Tools/` 或仓库根目录。
-3. 新增工具时：建 `Inc/` + `Src/`，在 `Tools/Makefile` 里加目标，并同步更新本文件与 `Documents/Test_Plan.md`。
+3. 新增工具时：建 `Inc/` + `Src/`，在 `Tools/Makefile` 里加目标，并同步更新本文件、
+   `Documents/Test_Plan.md`、受影响的 `Documents/Design/*.md` 与 `Documents/ChangesLog.md`
+   （R-TEST-004、R-DOC-001）。
 4. 工具里可以用 `GameApp` 的 `Debug*` 钩子，但正式玩法路径不得依赖这些钩子。
 5. 修改渲染相关代码后，至少跑一次 `--scene bar --ui dialogue`、`--scene street --pose aim`
    与 `--flow`，确认 UI、角色姿态与流程不回归。
