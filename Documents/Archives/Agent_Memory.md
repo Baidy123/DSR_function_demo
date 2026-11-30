@@ -1,0 +1,29 @@
+# Agent Memory
+
+Last-Modified: 2026-12-01T12:40:00+08:00
+
+> 工作轮简报日志，**非规范文件**。最新记录在最上方。
+> 需求见 `../Design/`，规则见 `../Rules/`；历史详情见各 ChangesLog 与 Git 提交。
+> 每条格式：时间戳 + 轮次标题 + 作者（实际执行 Agent 模型名）+ 1–3 条简述。
+> 本文件由旧 `Documents/Agent_Mem.md` 降级而来（R-DOC-006）：状态并入 `../README.md`，
+> 接口契约并入 `../Design/Technical.md` §11，历轮改动细节见 `../Design/ChangesLog.md` 与 Git 历史。
+
+## 2026-12-01T12:40:00+08:00 · 文档体系结构化改建
+作者：DeepSeek-V4.1-Flash
+
+- 参考 Just-DataInspector `Code_Review` 分支，建立 `AGENTS.md` 入口 + `Documents/{Rules,Design,Tasks,Archives}` 结构；
+  `Project_Rules.md` 拆为 9 个域规则文件并分配 `R-*` 稳定 ID，`Design_*.md` 迁入 `Design/` 并补 `F-*` 状态表。
+- 引入 ChangesLog 三件套（`Rules/`、`Design/`、`Documents/`）、`Archives/Decisions.md` 决策索引与 `Tasks/` 任务分级；
+  `Agent_Mem.md` 降级为本简报，接口契约迁入 `Design/Technical.md` §11，状态并入 `Documents/README.md`。
+- 验证：`UnitTests` 实跑 103 PASSED；修正四处漂移（测试基线 93→103、渲染分辨率 480×270 口径、快进 0.8→0.4 s、顶点 44→56 字节）。
+  分支由 `dev` 重命名为 `fish_experiment`。
+
+## 2026-11-20T21:00:00+08:00 · 迁移前阶段汇总（阶段 1–7）
+作者：DeepSeek-V4.1-Flash（迁移整理：压缩自旧 `Agent_Mem.md` §2 与阶段日志）
+
+- 阶段 1–2：2D 像素 Demo（68/68 + 25/25）→ 清理二进制美术，改为纯程序化资产。
+- 阶段 3–4：3D 重写（数学/网格/场景/角色/剧情/UI），修复 UI 深度裁剪与剧情事件缺失（93/93 + 25/25）。
+- 阶段 5–7：文档按 3D 现状重写；UI 高清化、相机跟随、OBB 碰撞修正、16 段骨骼与动画；
+  材质与图案系统、三场景密度提升、双手持枪/换弹/近战、武器槽、子弹扩径碰撞。
+- 细节（顶点布局错位、集装箱顶面闪烁、积水材质、玻璃透明队列、碰撞巨块等根因）见
+  `../Design/ChangesLog.md` 与 `git log --oneline`。

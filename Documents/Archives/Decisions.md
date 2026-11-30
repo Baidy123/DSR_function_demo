@@ -1,0 +1,24 @@
+# Decisions
+
+Last-Modified: 2026-12-01T12:40:00+08:00
+
+本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design/`，具体约束见 `../Rules/`。
+状态：`active / superseded / deprecated`。
+
+| ID | 状态 | 决定 | 关联 |
+| --- | --- | --- | --- |
+| D-2026-12-01-01 | active | 文档体系改为 `AGENTS.md` 入口 + `Documents/{Rules,Design,Tasks,Archives}`，规则与功能一律带稳定 ID，历史只进 ChangesLog | R-DOC-001…011、F-DOC-001 |
+| D-2026-12-01-02 | active | `Agent_Mem.md` 降级为“工作轮简报”并移入 `Archives/Agent_Memory.md`；状态进 README、接口契约进 `Design/Technical.md` §11 | R-DOC-006、R-DOC-012 |
+| D-2026-12-01-03 | active | 美术零二进制：静态道具用 `.fcm` 文本网格，材质与图案由着色器程序化生成 | R-ASSET-003/004/005、F-REND-002 |
+| D-2026-12-01-04 | active | 3D 渲染目标按窗口客户区像素建立，不用降分辨率表达“复古” | R-ART-001、F-REND-001 |
+| D-2026-12-01-05 | active | 角色骨架固定 16 段（含 `weaponR`），武器是挂在 `handR` 下的可选部件，空手时不绘制 | F-CHAR-001、`Design/Technical.md` §11.1 |
+| D-2026-12-01-06 | active | 旋转道具的碰撞盒用 OBB 在 XZ 轴的投影公式（`\|cos\|·hx + \|sin\|·hz`），不用最大半径近似 | F-WORLD-002 |
+| D-2026-12-01-07 | active | 相机采用“区域机位 + 位置跟随”，不跟随鼠标、不做自由环视 | R-ART-002、F-GAME-001 |
+| D-2026-12-01-08 | active | 玻璃走透明队列（测试深度不写深度），alpha 由菲涅尔控制，不做真实折射 | F-REND-002 |
+| D-2026-12-01-09 | active | UI 采用即时模式 `SpriteBatch` 绘制，不引入保留模式控件树；单一来源落在布局常量与几何函数 | R-CODE-009 |
+
+## 变更规则
+
+- 新决策先追加本表，再改 `Design/` 或 `Rules/`；旧决策不删除，标 `superseded` 并写新 ID。
+- 每条决策在对应的 `ChangesLog.md` 有 Change Set 记录。
+- 历史流水（含被推翻的早期结论）只进 `Agent_Memory.md`，不作为现行依据。
