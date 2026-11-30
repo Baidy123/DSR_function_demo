@@ -1,6 +1,6 @@
 # 测试计划（Test Plan）
 
-Last-Modified: 2026-12-01T13:20:00+08:00
+Last-Modified: 2026-12-01T16:20:00+08:00
 
 > 测试**规则**见 `Rules/Testing.md`（R-TEST-001…008）；本文件只写工具用法、用例覆盖与验收清单。
 > 所有自动化测试必须**无头**运行：不抢鼠标键盘、不抢焦点、不抓屏。视觉验收只看离屏截图。
@@ -49,6 +49,25 @@ Last-Modified: 2026-12-01T13:20:00+08:00
 11. 与大美对话 → 选择“我接” → 进入结局 → 奖励结算
 
 当前结果：**25 / 25 通过**。
+
+### 3.1 战斗回归（`--combat`）
+
+1. 铁港默认刷出敌人（FIND_CARGO 阶段）。
+2. 准星压住敌人连续开火 8 次：敌人血量必须下降。
+3. 把准星抬到 20 m 外 7 m 高的天空点开火：俯仰角必须 ≤ `AIM_PITCH_LIMIT`（±6°）。
+4. 子弹在“天空方向”下仍保持飞行（不得几帧内撞天花板消失）。
+
+当前结果：**6 / 6 通过**（`PASSED=6 FAILED=0`）。
+
+### 3.2 交互动画截图（`--open`）
+
+```powershell
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene bar --player 4.7 0.6 --open booth_curtain --out Temp\Screenshots\curtain_open.bmp
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene street --open bar_door --frames 8 --out Temp\Screenshots\door_mid.bmp
+```
+
+- 门 / 门帘需分别拍摄“关闭 / 中间态（`--frames` 较小）/ 全开”三张，
+  确认没有穿过墙体、铰链位置正确（R-TEST-007）。
 
 ---
 

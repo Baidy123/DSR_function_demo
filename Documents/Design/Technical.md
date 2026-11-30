@@ -1,12 +1,13 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-01T13:20:00+08:00
+Last-Modified: 2026-12-01T16:20:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
 | F-CORE-001 组件分层与依赖方向 | verified | 审查 `Components/*/Inc` 的 include 方向 |
 | F-REND-001 3D 管线与后处理 | verified | `OffscreenTest` 截图、`make release` 零警告 |
 | F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组 |
+| F-WORLD-003 门 / 门帘动画几何 | verified | `--open` 三态截图 |
 | F-CHAR-001 骨骼与角色建模 | verified | 姿态截图（`--pose`） |
 | F-AUDIO-001 程序化音频 | verified | 运行期听感 + 警报停止 |
 | F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
@@ -113,6 +114,24 @@ struct MeshVertex {
 像素着色器先按 `pattern` 生成细节 albedo，再用 `material` 查表得到
 `{高光宽度, 高光强度, 金属感, 漫反射比例, 环境反射}`，逐灯做 Blinn-Phong，
 并在最后叠加一层用反射方向构造的假环境色。金属与塑料的差异主要来自这一项。
+
+透明 alpha 只对两种材质生效：`GLASS(4)` 菲涅尔 0.10–0.48、`TINTED(12)` 菲涅尔 0.16–0.60。
+其余材质即使写了 `transparent` 也是不透明，**新增透明材质必须同步改着色器**，
+否则会出现“橱窗整块发黑”这类现象。
+
+### 场景构件动画
+
+`GameRenderer` 在 `Initialize` 里生成两份单位网格（门扇、门帘片），
+`LoadScene` 按 `SceneDef::animProps` 实例化，`DrawScene` 在静态道具之后调用 `DrawAnimProps()`：
+
+```text
+门：world = Scale(宽, 高, 1) * RotationY(yaw + openAngle * ease(open)) * Translation(铰链)
+帘：两片各自 Scale(半宽 * sc, 高, 1) * RotationY(yaw) * Translation(中心 ± 右向量 * 偏移)
+     sc = 1 - 0.68 * ease(open)，偏移 = ±(半宽 - 半宽 * 0.5 * sc)
+```
+
+`ease(t) = t²(3-2t)`；开合速度与目标值由 `GameRenderer::SetAnimPropOpen` 驱动，
+`UpdateAnimProps(dt)` 在 `GameApp::Update` 每帧推进（对话/暂停/过渡期间也继续）。
 
 ---
 
@@ -226,10 +245,14 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 
 - `GameApp::SetCaptureMode(bool)`：截图模式，渲染到离屏 `1440×810` 目标。
 - `DebugSetWalkPose(bool)` / `DebugSetAimPose(bool)` / `DebugSetMeleePose(bool)`：无头截图时固定姿态。
+- `DebugSetAnimPropOpen(id, open, instant)`：无头截图时直接设置门/门帘的开合。
+- `DebugAimAtEnemy(index)` / `DebugAimAtSky(distance, height)` / `DebugFireWeapon()`：
+  `--combat` 用的瞄准与开火钩子；`DebugEnemyHealth()` / `DebugActiveBullets()` /
+  `DebugLastBulletDirection()` 供断言使用。
 - `OffscreenTest` 参数（以 `Tools/OffscreenTest/Src/OffscreenTest_Main.cpp` 的解析为准）：
   `--scene title|street|bar|harbor`、`--ui none|dialogue|shop|journal|ending|death|pause`、
-  `--pose none|aim|melee|walk`、`--frames <n>`、`--choice accept|wait`、`--player <x> <z>`、
-  `--out <path>`、`--meshes <dir>`、`--flow`。
+  `--pose none|aim|melee|walk`、`--open <构件 id>`、`--frames <n>`、`--choice accept|wait`、
+  `--player <x> <z>`、`--out <path>`、`--meshes <dir>`、`--flow`、`--combat`。
 - 动画中间态用 `--frames` 逐帧推进 + 多次截图捕获（R-TEST-007）。
 
 ### 11.5 资产格式
@@ -238,3 +261,26 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
   `surface <名称|编号>` / `endpart` / `endmesh`，单位为米，原点在物件底面中心。
 - 体块原语：`box`、`bevel`、`cyl`、`cone`、`sphere`、`disc`、`plane`、`wall`、`quad`、`tri`。
 - 内嵌资源名：`MESH_COMMON`、`MESH_STREET`、`MESH_BAR`、`MESH_HARBOR`。
+
+### 11.6 可交互动画构件
+
+```cpp
+enum class AnimPropKind : std::uint8_t { DOOR = 0, CURTAIN = 1 };
+
+struct AnimPropDef {
+    std::string id;                  // 交互/调试按它定位
+    AnimPropKind kind;
+    Vec3 position;                   // 门：铰链底部；帘：门洞中心底部
+    float yawDegrees;                // 关闭状态朝向
+    float width;                     // 门扇宽 / 门帘总宽
+    float height;
+    float openAngleDegrees;          // 带符号，决定推门方向
+    float openSpeed;                 // 单位值/秒
+    bool startOpen;
+};
+// SceneDef::animProps 承载；运行时由 GameRenderer 管理开度。
+```
+
+现有构件：`bar_door`（街道 / 室内各一份）、`harbor_door`、`booth_curtain`。
+新增门或帘只需在 `World_Scenes.cpp` 里追加一条 `AnimProp`，
+再由交互逻辑调用 `m_renderer.SetAnimPropOpen(id, true)`。

@@ -75,6 +75,13 @@ make -C Tools clean
 
 # 指定场景与界面
 & .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene bar --ui dialogue --out Temp/Screenshots/bar_dialogue.bmp
+
+# 门 / 门帘的三态截图（关闭 → 中间态 → 全开）
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene street --player 0.6 3.2 --open bar_door --frames 8  --out Temp/Screenshots/door_mid.bmp
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene bar    --player 4.7 0.6 --open booth_curtain --out Temp/Screenshots/curtain_open.bmp
+
+# 战斗回归（命中 / 俯仰限制 / 子弹存活）
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --combat
 ```
 
 | 参数 | 取值 | 说明 |
@@ -83,10 +90,12 @@ make -C Tools clean
 | `--ui` | `none` / `dialogue` / `shop` / `journal` / `ending` / `death` / `pause` | 切换到指定界面 |
 | `--choice` | `accept` / `wait` | 结局分支（配合 `--ui ending`） |
 | `--pose` | `none` / `aim` / `melee` / `walk` | 角色姿态：举枪、近战出拳或原地行走 |
+| `--open` | 构件 id（`bar_door` / `harbor_door` / `booth_curtain`） | 打开该门扇/门帘；配合 `--frames` 拍中间态 |
 | `--frames` | 正整数 | 推进帧数，默认 150 |
 | `--out` | 路径 | 截图输出，默认 `Temp/Screenshots/<scene>_<ui>.bmp` |
 | `--meshes` | 目录 | 文本网格目录，默认 `Resources/Meshes/Props` |
 | `--flow` | 无 | 跑完整主线流程并断言，不截图 |
+| `--combat` | 无 | 战斗回归：命中扣血、俯仰限制、天空方向子弹不消失 |
 
 `OffscreenTest` 直接读取 `Resources/Meshes/Props/*.fcm` 并拼接成网格库，所以改完 `.fcm` 重新运行即可看到效果，不需要重新编译 exe。
 
