@@ -1546,7 +1546,9 @@ bool GameApp::ObjectiveWorldPosition(Vec3& out) const
             // 拿完货、打完特工后要先走出去：指西侧人行门。
             out = Vec3(-11.2f, 1.7f, 7.0f);
         } else {
-            out = Vec3(-4.6f, 1.7f, 4.3f);     // 街道：指那辆车
+            // 街道：指酒吧门口。车在这个阶段是"拒绝出发"的（会弹提示让先交差），
+            // 指车会把玩家引到一个走不通的点上。
+            out = Vec3(0.6f, 1.7f, 0.9f);
         }
         return true;
     default:
