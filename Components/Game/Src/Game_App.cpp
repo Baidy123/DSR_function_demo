@@ -47,9 +47,18 @@ GameApp::~GameApp()
 }
 
 bool GameApp::Initialize(HWND hwnd, int width, int height,
-                         const std::string& meshLibraryText, bool muted)
+                         const std::string& meshLibraryText, bool muted,
+                         bool animateBoot)
 {
     m_muted = muted;
+    m_booting = animateBoot;
+    m_bootAnimated = animateBoot;
+    m_bootStep = 0;
+    m_bootStepTimer = 0.0f;
+    m_bootProgress = 0.0f;
+    m_bootFade = 0.0f;
+    m_pendingMeshText = meshLibraryText;
+
     if (!m_device.Initialize(hwnd, width, height)) {
         return false;
     }
@@ -57,20 +66,9 @@ bool GameApp::Initialize(HWND hwnd, int width, int height,
         return false;
     }
     m_meshes.Initialize(m_device.Device());
-    const int meshCount = m_meshes.AddText(meshLibraryText);
-    LogInfo("Mesh library parsed: %d meshes", meshCount);
-    m_characters.Build(m_meshes);
-    if (!m_renderer.Initialize(&m_device, &m_meshes, &m_characters)) {
-        return false;
-    }
-    if (!m_ui.Initialize(&m_device, &m_text, &m_renderer)) {
-        return false;
-    }
-    m_audio.Initialize();
-    m_audio.SetMuted(m_muted);
-
-    m_renderer.BuildPortraits();
-
+    // 界面与字体只用设备与文字渲染器，不含重活；提前初始化，
+    // 这样加载界面从第一帧就能画出来。
+    m_ui.Initialize(&m_device, &m_text, &m_renderer);
     m_rng.Seed(0x51EEDu);
     m_time = 0.0f;
     m_mode = GameMode::TITLE;
@@ -78,13 +76,136 @@ bool GameApp::Initialize(HWND hwnd, int width, int height,
     m_inventory = Inventory();
     m_player = Player();
 
-    LoadScene(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 11.5f), 180.0f);
-    m_hidePlayer = true;
-    m_titleScene = true;
-    m_mode = GameMode::TITLE;
-    LogInfo("GameApp initialized");
+    if (!animateBoot) {
+        FinishBoot();
+        m_booting = false;
+        return true;
+    }
     return true;
 }
+
+void GameApp::FinishBoot()
+{
+    // 依次完成全部初始化步骤；无头工具与截图模式下一次性跑完。
+    while (m_bootStep < BOOT_STEP_COUNT) {
+        const int step = m_bootStep;
+        ++m_bootStep;
+        switch (step) {
+        case 0: {
+            const int meshCount = m_meshes.AddText(m_pendingMeshText);
+            LogInfo("Mesh library parsed: %d meshes", meshCount);
+            break;
+        }
+        case 1:
+            m_characters.Build(m_meshes);
+            break;
+        case 2:
+            m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
+            break;
+        case 3:
+            m_audio.Initialize();
+            m_audio.SetMuted(m_muted);
+            break;
+        case 4:
+            m_renderer.BuildPortraits();
+            break;
+        case 5:
+            LoadScene(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 11.5f), 180.0f);
+            m_hidePlayer = true;
+            m_titleScene = true;
+            m_mode = GameMode::TITLE;
+            break;
+        default:
+            break;
+        }
+    }
+    m_pendingMeshText.clear();
+    m_bootProgress = 1.0f;
+    LogInfo("GameApp initialized");
+}
+
+void GameApp::UpdateBoot(float dt)
+{
+    // 每步至少展示一小段时间，让加载界面读得出“在做什么”；
+    // 单步耗时长的（解析网格、烘焙头像）自然会更久。
+    constexpr float kStepMinTime = 0.12f;
+    m_bootStepTimer += dt;
+    const float smooth = 1.0f - std::pow(0.0015f, dt);
+    m_bootProgress = Clamp(
+        m_bootProgress + (static_cast<float>(m_bootStep) / BOOT_STEP_COUNT -
+                          m_bootProgress) * smooth * 1.6f + dt * 0.25f,
+        0.0f, 1.0f);
+
+    if (m_bootStep >= BOOT_STEP_COUNT) {
+        // 收尾：进度补满后淡出，再切到标题。
+        m_bootProgress = MoveTowards(m_bootProgress, 1.0f, dt * 1.6f);
+        m_bootFade += dt * 2.2f;
+        if (m_bootFade >= 1.0f) {
+            m_booting = false;
+        }
+        return;
+    }
+    if (m_bootStepTimer < kStepMinTime) {
+        return;
+    }
+    m_bootStepTimer = 0.0f;
+    const int step = m_bootStep;
+    ++m_bootStep;
+    switch (step) {
+    case 0: {
+        const int meshCount = m_meshes.AddText(m_pendingMeshText);
+        LogInfo("Mesh library parsed: %d meshes", meshCount);
+        break;
+    }
+    case 1:
+        m_characters.Build(m_meshes);
+        break;
+    case 2:
+        m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
+        break;
+    case 3:
+        m_audio.Initialize();
+        m_audio.SetMuted(m_muted);
+        break;
+    case 4:
+        m_renderer.BuildPortraits();
+        break;
+    case 5:
+        LoadScene(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 11.5f), 180.0f);
+        m_hidePlayer = true;
+        m_titleScene = true;
+        m_mode = GameMode::TITLE;
+        break;
+    default:
+        break;
+    }
+}
+
+void GameApp::RenderBoot()
+{
+    m_device.SetPostParams(m_time, 0.0f, 0.0f, 0.0f);
+    m_device.BeginFrame(Rgba(4, 6, 9));
+    SpriteBatch& batch = m_device.Batch();
+    m_device.BeginOverlay();
+    const int textScale =
+        std::max(1, static_cast<int>(m_device.UiScale() + 0.5f));
+    m_text.SetPixelScale(textScale);
+    batch.Begin(UI_WIDTH, UI_HEIGHT, m_device.UiScale(), m_device.UiOffset(),
+                m_device.UiTargetSize());
+
+    static const char* kStepLabels[] = {
+        "解析文本网格资产…", "构建角色骨骼与网格…", "初始化 3D 渲染管线…",
+        "启动程序化音频…", "烘焙角色头像…", "载入旧城区场景…",
+    };
+    const int labelIndex = m_bootStep < BOOT_STEP_COUNT ? m_bootStep
+                                                        : BOOT_STEP_COUNT - 1;
+    m_ui.DrawLoading(m_bootProgress, kStepLabels[labelIndex], m_time);
+    if (m_bootFade > 0.0f) {
+        m_ui.DrawFade(Clamp(m_bootFade, 0.0f, 1.0f));
+    }
+    batch.End();
+}
+
 
 void GameApp::Shutdown()
 {
@@ -331,6 +452,10 @@ void GameApp::Update(float dt)
 {
     dt = Clamp(dt, 0.0f, 0.05f);
     m_time += dt;
+    if (m_booting) {
+        UpdateBoot(dt);
+        return;
+    }
     // 门扇/门帘的开合是纯视觉动画，暂停、对话、场景过渡期间也要继续推进。
     m_renderer.UpdateAnimProps(dt);
     m_damageFlash = std::max(0.0f, m_damageFlash - dt * 2.2f);
@@ -1388,17 +1513,41 @@ bool GameApp::ObjectiveWorldPosition(Vec3& out) const
         out = Vec3(-5.3f, 1.9f, 2.2f);
         return true;
     case MainStage::GO_WAREHOUSE:
-        out = Vec3(-4.3f, 1.7f, 8.6f);
+        // 目标就是那辆车（车停在 (-4.6, 4.3)），不能指到马路中间。
+        out = Vec3(-4.6f, 1.7f, 4.3f);
         return true;
     case MainStage::FIND_CARGO:
         out = Vec3(0.0f, 1.9f, 0.0f);
         return true;
-    case MainStage::DEFEAT_AGENTS:
-        out = Vec3(11.0f, 2.0f, 0.0f);
+    case MainStage::DEFEAT_AGENTS: {
+        // 指向最近的活着的敌人；都清完了就指回货车区，避免停在空地。
+        float best = 1.0e9f;
+        bool found = false;
+        for (const Enemy& enemy : m_enemies) {
+            if (enemy.dead) {
+                continue;
+            }
+            const float distance = DistanceXZ(m_player.position, enemy.position);
+            if (distance < best) {
+                best = distance;
+                out = enemy.position + Vec3(0.0f, 1.7f, 0.0f);
+                found = true;
+            }
+        }
+        if (!found) {
+            out = Vec3(0.0f, 1.7f, 0.0f);
+        }
         return true;
+    }
     case MainStage::RETURN_BAR:
-        out = m_scene.id == SceneId::BAR_INTERIOR ? Vec3(4.7f, 1.9f, -2.8f)
-                                                  : Vec3(0.6f, 1.7f, 0.9f);
+        if (m_scene.id == SceneId::BAR_INTERIOR) {
+            out = Vec3(5.75f, 1.9f, -3.55f);   // 大美的卡座
+        } else if (m_scene.id == SceneId::IRON_HARBOR) {
+            // 拿完货、打完特工后要先走出去：指西侧人行门。
+            out = Vec3(-11.2f, 1.7f, 7.0f);
+        } else {
+            out = Vec3(-4.6f, 1.7f, 4.3f);     // 街道：指那辆车
+        }
         return true;
     default:
         return false;
@@ -2027,6 +2176,10 @@ void GameApp::TriggerShake(float intensity, float duration)
 
 void GameApp::Render()
 {
+    if (m_booting) {
+        RenderBoot();
+        return;
+    }
     // 后处理参数必须在覆盖层开始前设置，因为 BeginOverlay 会执行后处理。
     float glitch = m_player.hitFlash * 0.7f;
     if (m_mode == GameMode::DEAD) {

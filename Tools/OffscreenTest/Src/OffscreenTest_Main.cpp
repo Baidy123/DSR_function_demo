@@ -10,6 +10,9 @@
 #include <filesystem>
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <functional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -65,6 +68,9 @@ struct Options {
     bool endingWait = false;
     bool flow = false;
     bool combat = false;
+    bool meshAudit = false;
+    bool boot = false;
+    int stage = -1;
     bool hasPlayer = false;
     float playerX = 0.0f;
     float playerZ = 0.0f;
@@ -113,6 +119,12 @@ Options ParseOptions(int argc, char** argv)
             options.flow = true;
         } else if (arg == "--combat") {
             options.combat = true;
+        } else if (arg == "--meshaudit") {
+            options.meshAudit = true;
+        } else if (arg == "--boot") {
+            options.boot = true;
+        } else if (arg == "--stage" && i + 1 < argc) {
+            options.stage = std::atoi(argv[++i]);
         }
     }
     if (options.output.empty()) {
@@ -239,8 +251,290 @@ int RunFlow(GameApp& app)
     return failed == 0 ? 0 : 1;
 }
 
-int RunCombat(GameApp& app)
+/**
+ * @brief 单个网格：一块整体应当连通的最小结构。
+ */
+struct AuditPrim {
+    Vec3 mn;
+    Vec3 mx;
+    std::string line;
+};
+
+struct AuditMesh {
+    std::string name;
+    std::vector<AuditPrim> prims;
+};
+
+/**
+ * @brief 解析 `.fcm` 文本里的所有网格与基本体包围盒。
+ *
+ * 只做结构与包围盒层面的检查，不构建 GPU 网格，因此可以在无 D3D 的前提下
+ * 抓出“整体个体散开”的问题。
+ */
+std::vector<AuditMesh> ParseAuditMeshes(const std::string& text)
 {
+    std::vector<AuditMesh> meshes;
+    std::istringstream stream(text);
+    std::string line;
+    AuditMesh current;
+    bool inMesh = false;
+    auto flush = [&]() {
+        if (inMesh && !current.prims.empty()) {
+            meshes.push_back(current);
+        }
+        current = AuditMesh();
+    };
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        std::istringstream ls(line);
+        std::string command;
+        if (!(ls >> command)) {
+            continue;
+        }
+        if (!command.empty() && command[0] == '#') {
+            continue;
+        }
+        if (command == "mesh") {
+            flush();
+            inMesh = true;
+            ls >> current.name;
+            continue;
+        }
+        if (command == "endmesh") {
+            flush();
+            inMesh = false;
+            continue;
+        }
+        if (!inMesh) {
+            continue;
+        }
+        std::vector<float> values;
+        float value = 0.0f;
+        while (ls >> value) {
+            values.push_back(value);
+        }
+        Vec3 mn;
+        Vec3 mx;
+        bool hasBox = false;
+        const auto get = [&values](size_t index) {
+            return index < values.size() ? values[index] : 0.0f;
+        };
+        if (command == "box" || command == "bevel") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float sx = get(3), sy = get(4), sz = get(5);
+            mn = Vec3(cx - sx * 0.5f, cy - sy * 0.5f, cz - sz * 0.5f);
+            mx = Vec3(cx + sx * 0.5f, cy + sy * 0.5f, cz + sz * 0.5f);
+            hasBox = true;
+        } else if (command == "quad" || command == "tri") {
+            const int count = command == "quad" ? 4 : 3;
+            if (values.size() < static_cast<size_t>(count) * 3) {
+                continue;
+            }
+            mn = Vec3(1.0e9f, 1.0e9f, 1.0e9f);
+            mx = Vec3(-1.0e9f, -1.0e9f, -1.0e9f);
+            for (int i = 0; i < count; ++i) {
+                const Vec3 p(values[i * 3], values[i * 3 + 1],
+                             values[i * 3 + 2]);
+                mn.x = std::min(mn.x, p.x);
+                mn.y = std::min(mn.y, p.y);
+                mn.z = std::min(mn.z, p.z);
+                mx.x = std::max(mx.x, p.x);
+                mx.y = std::max(mx.y, p.y);
+                mx.z = std::max(mx.z, p.z);
+            }
+            hasBox = true;
+        } else if (command == "cyl" || command == "cone") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float r = get(3);
+            const float height = command == "cyl" ? get(5) : get(4);
+            mn = Vec3(cx - r, cy, cz - r);
+            mx = Vec3(cx + r, cy + height, cz + r);
+            hasBox = true;
+        } else if (command == "sphere") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float r = get(3);
+            mn = Vec3(cx - r, cy - r, cz - r);
+            mx = Vec3(cx + r, cy + r, cz + r);
+            hasBox = true;
+        } else if (command == "disc") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float r = get(3);
+            const float halfWidth = get(4);
+            const int axis = static_cast<int>(get(6));
+            mn = Vec3(cx - r, cy - r, cz - r);
+            mx = Vec3(cx + r, cy + r, cz + r);
+            if (axis == 0) {
+                mn.x = cx - halfWidth;
+                mx.x = cx + halfWidth;
+            } else if (axis == 1) {
+                mn.y = cy - halfWidth;
+                mx.y = cy + halfWidth;
+            } else {
+                mn.z = cz - halfWidth;
+                mx.z = cz + halfWidth;
+            }
+            hasBox = true;
+        } else if (command == "plane") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float hx = get(3), hz = get(4);
+            mn = Vec3(cx - hx, cy, cz - hz);
+            mx = Vec3(cx + hx, cy, cz + hz);
+            hasBox = true;
+        } else if (command == "wall") {
+            const float cx = get(0), cy = get(1), cz = get(2);
+            const float hw = get(3), hh = get(4);
+            mn = Vec3(cx - hw, cy - hh, cz - 0.02f);
+            mx = Vec3(cx + hw, cy + hh, cz + 0.02f);
+            hasBox = true;
+        }
+        if (!hasBox) {
+            continue;
+        }
+        AuditPrim prim;
+        prim.mn = mn;
+        prim.mx = mx;
+        prim.line = line;
+        current.prims.push_back(prim);
+    }
+    flush();
+    return meshes;
+}
+
+/**
+ * @brief 判断两个包围盒在给定容差内是否相接。
+ */
+bool BoxesTouch(const AuditPrim& a, const AuditPrim& b, float tolerance)
+{
+    const bool overlapX =
+        a.mn.x <= b.mx.x + tolerance && b.mn.x <= a.mx.x + tolerance;
+    const bool overlapY =
+        a.mn.y <= b.mx.y + tolerance && b.mn.y <= a.mx.y + tolerance;
+    const bool overlapZ =
+        a.mn.z <= b.mx.z + tolerance && b.mn.z <= a.mx.z + tolerance;
+    return overlapX && overlapY && overlapZ;
+}
+
+std::string JoinPath(const std::string& dir, const char* name)
+{
+    if (dir.empty()) {
+        return std::string(name);
+    }
+    const char last = dir.back();
+    if (last == '/' || last == '\\') {
+        return dir + name;
+    }
+    return dir + "/" + name;
+}
+
+/**
+ * @brief 网格结构审计：一块整体（车辆/集装箱/纸箱等）不允许散成多块。
+ */
+int RunMeshAudit(const std::string& meshText)
+{
+    int failed = 0;
+    int checked = 0;
+    const float tolerance = 0.035f;
+    // 故意分成多块的资产：吊灯、壁灯、墙贴等本身由不相连的装饰片组成。
+    const char* multiPartAllowed[] = {
+        "PROP_LAMP_HANG", "PROP_PENDANT", "PROP_WALL_LAMP", "PROP_POSTER",
+        "PROP_SIGN_PANEL", "PROP_MENU_BOARD", "PROP_NEON_BAR", "PROP_GATE_GLASS",
+        "PROP_WINDOW_GLASS", "PROP_WINDOW_FRAME", "PROP_WINDOW_LIT",
+        "PROP_DOOR_FRAME", "PROP_ROLLER_DOOR", "PROP_SHOP_SIGN",
+    };
+    // 允许整体离地（挂在墙/天花板上，原点不在底部）。这类资产也不再做“下沉”检查。
+    const char* floatingAllowed[] = {
+        "PROP_LAMP_HANG", "PROP_PENDANT", "PROP_WALL_LAMP", "PROP_POSTER",
+        "PROP_SIGN_PANEL", "PROP_MENU_BOARD", "PROP_GATE_GLASS",
+        "PROP_WINDOW_GLASS", "PROP_WINDOW_FRAME", "PROP_WINDOW_LIT",
+        "PROP_NEON_BAR", "PROP_CEILING_FAN", "PROP_CRANE_HOOK",
+    };
+    auto isAllowed = [](const char* const* list, size_t count,
+                        const std::string& name) {
+        for (size_t i = 0; i < count; ++i) {
+            if (name == list[i]) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    const std::vector<AuditMesh> meshes = ParseAuditMeshes(meshText);
+    std::printf("Mesh audit: %zu meshes\n", meshes.size());
+    for (const AuditMesh& mesh : meshes) {
+        ++checked;
+        const size_t count = mesh.prims.size();
+        std::vector<int> parent(count);
+        for (size_t i = 0; i < count; ++i) {
+            parent[i] = static_cast<int>(i);
+        }
+        std::function<int(int)> find = [&](int index) {
+            while (parent[static_cast<size_t>(index)] != index) {
+                parent[static_cast<size_t>(index)] =
+                    parent[static_cast<size_t>(parent[static_cast<size_t>(
+                        index)])];
+                index = parent[static_cast<size_t>(index)];
+            }
+            return index;
+        };
+        for (size_t i = 0; i < count; ++i) {
+            for (size_t j = i + 1; j < count; ++j) {
+                if (!BoxesTouch(mesh.prims[i], mesh.prims[j], tolerance)) {
+                    continue;
+                }
+                const int a = find(static_cast<int>(i));
+                const int b = find(static_cast<int>(j));
+                if (a != b) {
+                    parent[static_cast<size_t>(b)] = a;
+                }
+            }
+        }
+        std::map<int, std::vector<std::string>> components;
+        for (size_t i = 0; i < count; ++i) {
+            components[find(static_cast<int>(i))].push_back(mesh.prims[i].line);
+        }
+        float minY = 1.0e9f;
+        for (const AuditPrim& prim : mesh.prims) {
+            minY = std::min(minY, prim.mn.y);
+        }
+        const bool multiAllowed =
+            isAllowed(multiPartAllowed,
+                      sizeof(multiPartAllowed) / sizeof(multiPartAllowed[0]),
+                      mesh.name);
+        const bool floatAllowed =
+            isAllowed(floatingAllowed,
+                      sizeof(floatingAllowed) / sizeof(floatingAllowed[0]),
+                      mesh.name);
+        if (components.size() > 1 && !multiAllowed) {
+            ++failed;
+            std::printf("[FAIL] %s: %zu disconnected parts (minY %.3f)\n",
+                        mesh.name.c_str(), components.size(),
+                        static_cast<double>(minY));
+            for (const auto& entry : components) {
+                if (entry.second.size() > 3) {
+                    continue;
+                }
+                std::printf("        loose: %s\n", entry.second.front().c_str());
+            }
+        }
+        if (!floatAllowed) {
+            if (minY < -0.035f) {
+                ++failed;
+                std::printf("[FAIL] %s: sunk below origin (minY %.3f)\n",
+                            mesh.name.c_str(), static_cast<double>(minY));
+            } else if (minY > 0.06f) {
+                ++failed;
+                std::printf("[FAIL] %s: floats above origin (minY %.3f)\n",
+                            mesh.name.c_str(), static_cast<double>(minY));
+            }
+        }
+    }
+    std::printf("Mesh audit summary: checked=%d failed=%d\n", checked, failed);
+    return failed == 0 ? 0 : 1;
+}
+
+int RunCombat(GameApp& app){
     int passed = 0;
     int failed = 0;
     auto expect = [&](bool condition, const char* name) {
@@ -359,9 +653,17 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    // 网格结构审计不需要 D3D，直接跑完就退出。
+    if (options.meshAudit) {
+        const int result = RunMeshAudit(meshText);
+        LogShutdown();
+        return result;
+    }
+
     GameApp app;
     if (!app.Initialize(window.Handle(), window.ClientWidth(),
-                        window.ClientHeight(), meshText, true)) {
+                        window.ClientHeight(), meshText, true,
+                        options.boot)) {
         std::printf("[FAIL] Cannot initialize game\n");
         LogShutdown();
         return 1;
@@ -384,6 +686,9 @@ int main(int argc, char** argv)
     ApplyView(app, options);
     if (options.hasPlayer) {
         app.DebugSetPlayerPosition(options.playerX, options.playerZ);
+    }
+    if (options.stage >= 0) {
+        app.DebugSetQuestStage(options.stage, 0);
     }
     if (options.pose == "aim") {
         app.DebugSetAimPose(true);

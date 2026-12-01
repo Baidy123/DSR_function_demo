@@ -541,9 +541,9 @@ endmesh
 mesh PROP_WINDOW_GLASS
 part body pivot 0 0 0
 # 酒馆临街玻璃：双面薄板，走透明队列。
-# 用镀膜玻璃材质（而不是普通玻璃）：普通玻璃的中高角环境反射会把整块窗
-# 打成一块“白板”，从街上看不出里面；镀膜玻璃的高光窄、底色深，才能透出暖光。
-mat 0x101A22
+# 用镀膜玻璃（材质 12，env 0.10）：普通玻璃的 0.90 环境反射会在斜看时
+# 把整块窗洗成一片灰蒙，里面再亮的场景也看不清。
+mat 0x1A2630
 pattern 9
 surface tint
 uvscale 0.5
@@ -676,78 +676,89 @@ endmesh
 
 mesh PROP_BOX_A
 part body pivot 0 0 0
-# 高瘦纸箱：侧面被压出褶皱，封箱胶带偏一侧。
+# 高瘦纸箱 0.36 × 0.44 × 0.32，底面贴地。
+# 旧版把 sx/sy/sz 当成半尺寸写，箱体悬空 15 cm、盖子飘在箱子上方 —— 
+# 这里全部按全尺寸重写，并让折痕贴在侧面。
 mat 0x8E7046
 pattern 7
 surface cardboard
 uvscale 3.4
-box 0 0.30 0 0.30 0.30 0.26
+box 0 0.22 0 0.36 0.44 0.32
+# 顶盖（略外挑 6 mm）
 mat 0xA08150
 pattern 7
 surface cardboard
 uvscale 3.4
-box 0 0.60 0 0.31 0.015 0.27
+box 0 0.445 0 0.372 0.014 0.332
+# 封箱胶带
 mat 0xC4A876
 pattern 7
 surface cardboard
 uvscale 4.0
-box 0.06 0.615 0 0.10 0.012 0.275
+box 0.05 0.454 0 0.09 0.012 0.30
+# 侧面折痕（贴在箱壁上的深色窄条）
 mat 0x6E5636
 pattern 7
 surface cardboard
 uvscale 3.4
-box -0.28 0.34 0.02 0.02 0.24 0.22
-box 0.28 0.26 -0.01 0.02 0.18 0.20
+box -0.180 0.26 0 0.008 0.20 0.26
+box 0.180 0.16 0.02 0.008 0.14 0.22
 endpart
 endmesh
 
 mesh PROP_BOX_B
 part body pivot 0 0 0
-# 被压扁的纸箱：顶面凹陷、边角起皱。
+# 被压扁的纸箱 0.42 × 0.26 × 0.36，底面贴地。
 mat 0x94764A
 pattern 7
 surface cardboard
 uvscale 3.0
-box 0 0.17 0 0.34 0.17 0.30
+box 0 0.13 0 0.42 0.26 0.36
+# 塌陷的顶面
 mat 0x88683E
 pattern 7
 surface cardboard
 uvscale 3.2
-box 0 0.345 0 0.33 0.025 0.29
+box 0 0.265 0 0.41 0.02 0.35
+# 两处凹陷（压在顶面上）
 mat 0x7A5C34
 pattern 7
 surface cardboard
 uvscale 3.2
-box 0.12 0.36 0.06 0.14 0.02 0.16
-box -0.14 0.305 -0.10 0.10 0.02 0.12
+box 0.10 0.272 0.06 0.16 0.018 0.14
+box -0.12 0.270 -0.08 0.12 0.018 0.10
+# 胶带
 mat 0xB99C6C
 pattern 7
 surface cardboard
 uvscale 3.8
-box -0.05 0.375 0 0.09 0.010 0.30
+box -0.05 0.278 0 0.09 0.012 0.33
 endpart
 endmesh
 
 mesh PROP_BOX_C
 part body pivot 0 0 0
-# 开口纸箱：四片翻盖向外翻开，里面露出暗色。
+# 开口纸箱 0.44 × 0.34 × 0.38：箱体 + 暗色内腔 + 四片向外翻的盖板。
+# 盖板必须与箱口相接，不能悬在箱子外面。
 mat 0x8A6C42
 pattern 7
 surface cardboard
 uvscale 3.2
-box 0 0.24 0 0.32 0.24 0.28
+box 0 0.17 0 0.44 0.34 0.38
+# 内腔（深色，从上方看是一只空的开口箱）
 mat 0x2A2118
 pattern 0
 surface cardboard
 uvscale 2.0
-box 0 0.465 0 0.29 0.01 0.25
+box 0 0.336 0 0.40 0.02 0.34
+# 四片翻盖：从箱口向外平摊
 mat 0x9C7E50
 pattern 7
 surface cardboard
 uvscale 3.2
-box 0.34 0.50 0 0.10 0.02 0.26
-box -0.34 0.50 0 0.10 0.02 0.26
-box 0 0.50 0.31 0.28 0.02 0.09
-box 0 0.50 -0.31 0.28 0.02 0.09
+box -0.26 0.344 0 0.10 0.014 0.34
+box 0.26 0.344 0 0.10 0.014 0.34
+box 0 0.344 0.23 0.38 0.014 0.10
+box 0 0.344 -0.23 0.38 0.014 0.10
 endpart
 endmesh

@@ -33,15 +33,27 @@ public:
 
     /**
      * @brief 初始化全部子系统。
+     *
+     * `animateBoot` 为 true 时只完成设备与字体初始化，其余重活（解析网格、
+     * 构建角色、烘焙头像、载入场景）由 `UpdateBoot` 逐帧推进，
+     * 因此窗口显示后立刻就能画出加载界面，不会先黑屏等待。
      * @param [IN] hwnd 窗口句柄。
      * @param [IN] width 客户区宽度。
      * @param [IN] height 客户区高度。
      * @param [IN] meshLibraryText 拼接后的 `.fcm` 文本。
      * @param [IN] muted 是否静音启动。
+     * @param [IN] animateBoot 是否分帧执行初始化（无头工具传 false）。
      * @return 成功返回 true。
      */
     bool Initialize(HWND hwnd, int width, int height,
-                    const std::string& meshLibraryText, bool muted = false);
+                    const std::string& meshLibraryText, bool muted = false,
+                    bool animateBoot = true);
+
+    /**
+     * @brief 是否还处于启动加载阶段。
+     * @return 加载中返回 true。
+     */
+    bool IsBooting() const { return m_booting; }
 
     /**
      * @brief 释放资源。
@@ -169,6 +181,9 @@ public:
 
 private:
     void StartNewGame();
+    void UpdateBoot(float dt);
+    void FinishBoot();
+    void RenderBoot();
     void LoadScene(SceneId id, Vec3 spawn, float yawDegrees);
     void StartTransition(SceneId id, Vec3 spawn, float yawDegrees);
     void StartDialogue(const Dialogue& dialogue, DialogueContext context);
@@ -303,6 +318,15 @@ private:
 
     int m_noGearToastCooldown = 0;
     Vec3 m_lastBulletDirection;   ///< 最近一次发射方向（无头测试断言用）。
+
+    // ---- 启动加载 ----
+    std::string m_pendingMeshText;   ///< 待解析的网格库文本。
+    bool m_booting = false;
+    bool m_bootAnimated = false;
+    int m_bootStep = 0;              ///< 已完成的初始化步骤数。
+    float m_bootStepTimer = 0.0f;    ///< 当前步骤已展示的时间。
+    float m_bootProgress = 0.0f;     ///< 平滑推进的进度（0–1）。
+    float m_bootFade = 0.0f;         ///< 加载完成后的淡出。
     Rng m_rng{0x51EEDu};
 };
 

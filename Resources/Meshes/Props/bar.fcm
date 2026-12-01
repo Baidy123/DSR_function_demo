@@ -339,74 +339,78 @@ endmesh
 
 mesh PROP_CEILING_FAN
 part body pivot 0 0 0
+# 吊扇：原点在天花板。吊杆从 0 向下到 −0.42，电机外壳接在吊杆下端，
+# 四片扇叶从电机壳伸出去（根部落在外壳上），灯泡挂在电机下方。
 mat 0x1E1A18
 pattern 3
 surface metal
-cyl 0 -0.42 0 0.03 0.03 0.42 6
+cyl 0 -0.40 0 0.03 0.03 0.64 6
 mat 0x2A2622
 pattern 3
 surface metal
-cyl 0 -0.5 0 0.14 0.14 0.12 10
+cyl 0 -0.52 0 0.14 0.14 0.16 10
 mat 0x3A3632
 pattern 2
 surface wood
-box 0.55 -0.5 0 0.5 0.02 0.09 16
-box -0.55 -0.5 0 0.5 0.02 0.09 -16
-box 0 -0.5 0.55 0.09 0.02 0.5 16
-box 0 -0.5 -0.55 0.09 0.02 0.5 -16
+box 0.42 -0.50 0 0.60 0.02 0.10
+box -0.42 -0.50 0 0.60 0.02 0.10
+box 0 -0.50 0.42 0.10 0.02 0.60
+box 0 -0.50 -0.42 0.10 0.02 0.60
 mat 0xFFC46B
 pattern 14
 surface emissive
-sphere 0 -0.56 0 0.06 8 5
+sphere 0 -0.62 0 0.07 8 5
 endpart
 endmesh
 
 mesh PROP_TAP
 part body pivot 0 0 0
+# 啤酒龙头：底座压在吧台上，三根龙头柱从底座向上，手柄压在柱顶。
 mat 0x8C6A34
 pattern 3
 surface chrome
-box 0 0.06 0 0.36 0.06 0.14
-box -0.12 0.3 0 0.05 0.24 0.05
-box 0.0 0.3 0 0.05 0.24 0.05
-box 0.12 0.3 0 0.05 0.24 0.05
+box 0 0.03 0 0.36 0.06 0.14
+box -0.12 0.19 0 0.05 0.26 0.05
+box 0.0 0.19 0 0.05 0.26 0.05
+box 0.12 0.19 0 0.05 0.26 0.05
 mat 0xB8A070
 pattern 3
 surface chrome
-box -0.12 0.44 0.06 0.04 0.04 0.12
-box 0.0 0.44 0.06 0.04 0.04 0.12
-box 0.12 0.44 0.06 0.04 0.04 0.12
+box -0.12 0.33 0.06 0.04 0.04 0.12
+box 0.0 0.33 0.06 0.04 0.04 0.12
+box 0.12 0.33 0.06 0.04 0.04 0.12
 mat 0x2A2018
 pattern 0
 surface plastic
-box -0.12 0.4 0.12 0.06 0.09 0.06
-box 0.0 0.4 0.12 0.06 0.09 0.06
-box 0.12 0.4 0.12 0.06 0.09 0.06
+box -0.12 0.29 0.12 0.06 0.09 0.06
+box 0.0 0.29 0.12 0.06 0.09 0.06
+box 0.12 0.29 0.12 0.06 0.09 0.06
 endpart
 endmesh
 
 mesh PROP_REGISTER
 part body pivot 0 0 0
+# 收银机：底座贴台面（y=0），机身、按键台、屏幕、票据槽层层压住。
 mat 0x2E2A24
 pattern 3
 surface metal
-box 0 0.16 0 0.42 0.16 0.34
+box 0 0.09 0 0.42 0.18 0.34
 mat 0x3A3630
 pattern 3
 surface metal
-box 0 0.34 0.06 0.4 0.04 0.3
+box 0 0.20 0.06 0.40 0.04 0.30
 mat 0x141A18
 pattern 0
 surface plastic
-box 0 0.46 -0.02 0.34 0.2 0.06
+box 0 0.32 -0.02 0.34 0.20 0.06
 mat 0x39E0D0
 pattern 14
 surface emissive
-box 0 0.5 -0.05 0.26 0.12 0.01
+box 0 0.34 -0.05 0.26 0.12 0.01
 mat 0x8C6A34
 pattern 3
 surface metal
-box 0.02 0.4 0.16 0.3 0.02 0.12
+box 0.02 0.24 0.16 0.30 0.02 0.12
 endpart
 endmesh
 
@@ -472,60 +476,56 @@ endmesh
 
 mesh PROP_BAR_CABINET
 part body pivot 0 0 0
-# 吧台后的矮柜：柜体 + 台面 + 两扇带把手与玻璃的柜门 + 上方酒瓶。
+# 吧台后矮柜：柜体 0.90 × 0.80 × 0.56，台面压在柜顶，柜门贴在柜体正面。
+# 旧版柜体只有 0.42 高、0.28 深，台面、柜门、酒杯全都飘在外面。
 mat 0x3A2A1E
 pattern 2
 surface wood
 uvscale 1.6
-box 0 0.42 0 0.90 0.42 0.28
-# 台面（深色石材，稍外挑）
+box 0 0.42 0 0.90 0.80 0.56
+# 台面（深色石材，稍外挑 2 cm）
 mat 0x24282D
 pattern 0
 surface polished
 uvscale 1.6
-box 0 0.86 0 0.95 0.035 0.32
-# 柜门：门框 + 深色玻璃芯
+box 0 0.845 0 0.96 0.05 0.62
+# 柜门：门框 + 深色玻璃芯（贴在柜体正面 z=0.28）
 mat 0x4A3826
 pattern 2
 surface wood
 uvscale 1.8
-box -0.44 0.40 0.285 0.40 0.34 0.012
-box 0.44 0.40 0.285 0.40 0.34 0.012
+box -0.44 0.42 0.283 0.40 0.66 0.012
+box 0.44 0.42 0.283 0.40 0.66 0.012
 mat 0x1B2A31
 pattern 9
 surface glass
 uvscale 1.0
-box -0.44 0.42 0.293 0.34 0.26 0.006
-box 0.44 0.42 0.293 0.34 0.26 0.006
-# 门把手与合页
+box -0.44 0.44 0.290 0.34 0.54 0.006
+box 0.44 0.44 0.290 0.34 0.54 0.006
+# 门把手
 mat 0x9AA5B0
 pattern 28
 surface chrome
 uvscale 3.0
-box -0.09 0.40 0.30 0.016 0.06 0.014
-box 0.09 0.40 0.30 0.016 0.06 0.014
-# 柜脚与踢脚
+box -0.09 0.44 0.296 0.016 0.06 0.014
+box 0.09 0.44 0.296 0.016 0.06 0.014
+# 柜脚踢脚
 mat 0x1E1611
 pattern 0
 surface rubber
 uvscale 2.0
-box 0 0.03 0 0.88 0.03 0.26
+box 0 0.04 0 0.86 0.08 0.52
 # 台面上的酒杯与酒瓶
 mat 0xBFD0CE
 pattern 0
 surface glass
 uvscale 2.0
-cyl 0.55 0.895 0.06 0.045 0.05 0.10 8
+cyl 0.55 0.87 0.06 0.045 0.05 0.10 8
 mat 0x2E4A2C
 pattern 0
 surface glass
 uvscale 2.0
-cyl -0.62 0.895 -0.05 0.045 0.018 0.24 8
-cyl -0.62 1.135 -0.05 0.018 0.016 0.08 8
-mat 0xC8A860
-pattern 8
-surface paper
-uvscale 4.0
-box -0.62 1.04 -0.05 0.046 0.05 0.046
+cyl -0.40 0.87 -0.05 0.045 0.018 0.24 8
+cyl 0.30 0.87 0.10 0.040 0.016 0.20 8
 endpart
 endmesh

@@ -162,7 +162,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 
     GameApp app;
     if (!app.Initialize(window.Handle(), window.ClientWidth(),
-                        window.ClientHeight(), meshText, options.screenshot)) {
+                        window.ClientHeight(), meshText, options.screenshot,
+                        !options.screenshot)) {
         LogError("Failed to initialize game");
         LogShutdown();
         return 1;

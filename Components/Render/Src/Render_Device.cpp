@@ -25,8 +25,8 @@ cbuffer FrameCB : register(b0)
     float4 uAmbient;
     float4 uFogColor;
     float4 uFogParams;
-    float4 uLightPosRange[8];
-    float4 uLightColorIntensity[8];
+    float4 uLightPosRange[12];
+    float4 uLightColorIntensity[12];
     float4 uLightCount;
 };
 
@@ -689,7 +689,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
 
     int count = (int)uLightCount.x;
     [loop]
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < 12; ++i)
     {
         if (i >= count)
         {
@@ -749,7 +749,8 @@ float4 PSMain(VSOutput input) : SV_TARGET
     {
         // 镀膜玻璃（车窗、临街橱窗）：底色深、反射弱，但仍然必须是半透明的，
         // 否则橱窗会变成一块不透明的黑板，看不到里面的暖光。
-        alpha *= lerp(0.16, 0.60, fresnel);
+        // 橱窗背后是一整间真实内景，透明度压到很低才读得出“看得进去”。
+        alpha *= lerp(0.04, 0.22, fresnel);
     }
     return float4(saturate(color), saturate(alpha));
 }

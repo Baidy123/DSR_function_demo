@@ -65,6 +65,14 @@ public:
     /** @brief 绘制标题。 */
     void DrawTitle(float time, bool muted);
 
+    /**
+     * @brief 绘制启动加载界面（主菜单之前的过渡）。
+     * @param [IN] progress 进度 0–1。
+     * @param [IN] label 当前步骤说明。
+     * @param [IN] time 累计时间（秒）。
+     */
+    void DrawLoading(float progress, const std::string& label, float time);
+
     /** @brief 绘制结局。 */
     void DrawEpilogue(EndingChoice choice, float time);
 

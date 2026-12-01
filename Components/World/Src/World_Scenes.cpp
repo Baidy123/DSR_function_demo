@@ -280,18 +280,79 @@ SceneDef BuildExterior()
                                    Vec3(cx, 1.9f, 0.12f), 0.0f,
                                    i == 0 ? 1.1f : 0.9f, 0xFFFFFF, false,
                                    true));
-        // 窗内景：暖光背板 + 吧台剪影，让玻璃后面有内容。
-        // 背板要足够亮、离玻璃足够近：隔着镀膜玻璃（alpha 0.16–0.60）还能读出暖光。
-        scene.blocks.push_back(Block(Vec3(cx, 1.9f, -0.38f),
-                                     Vec3(halfX - 0.02f, 0.85f, 0.03f),
-                                     0x8A5630, 0, false,
-                                     Mat(SurfaceMaterial::EMISSIVE)));
-        scene.props.push_back(Prop("PROP_WINDOW_LIT",
-                                   Vec3(cx, 0.5f, -0.18f), 0.0f,
-                                   i == 0 ? 1.0f : 0.82f, 0xFFFFFF, false,
-                                   false));
-        scene.lights.push_back(Light(Vec3(cx, 2.25f, -0.22f), 0xE8A860,
-                                     1.5f, 4.2f, 0.06f));
+        // 窗后真实内景：一间 1.6 m 深的暖光小间（地板 / 天花 / 后墙 / 侧墙 +
+        // 吧台 + 酒架 + 酒保剪影 + 吊灯）。用真实几何代替原来的发光背板，
+        // 走近窗户时能看出纵深与视差，而不是一张贴死的卡片。
+        const float innerZ0 = -0.45f;   // 与外墙面内侧相接
+        const float innerZ1 = -2.05f;   // 后墙
+        const float innerMidZ = (innerZ0 + innerZ1) * 0.5f;
+        const float innerHalfZ = (innerZ0 - innerZ1) * 0.5f;
+        scene.blocks.push_back(Block(Vec3(cx, 1.03f, innerMidZ),
+                                     Vec3(halfX, 0.03f, innerHalfZ), 0x3A2A20, 2,
+                                     false, Mat(SurfaceMaterial::WOOD)));
+        scene.blocks.push_back(Block(Vec3(cx, 2.79f, innerMidZ),
+                                     Vec3(halfX + 0.06f, 0.05f, innerHalfZ),
+                                     0x1E1816, 6, false,
+                                     Mat(SurfaceMaterial::WOOD)));
+        // 后墙：吧台背光板（酒馆常见的内打光背板），保证透过玻璃看进去是暖的；
+        // 前景的吧台、酒瓶、酒保仍是真实几何，走近会有视差。
+        scene.blocks.push_back(Block(Vec3(cx, 1.9f, innerZ1),
+                                     Vec3(halfX + 0.06f, 0.9f, 0.05f),
+                                     0x6E4A2A, 2, false,
+                                     Mat(SurfaceMaterial::WOOD)));
+        scene.blocks.push_back(Block(Vec3(cx - halfX - 0.04f, 1.9f, innerMidZ),
+                                     Vec3(0.04f, 0.9f, innerHalfZ), 0x3A2A1E, 2,
+                                     false, Mat(SurfaceMaterial::WOOD)));
+        scene.blocks.push_back(Block(Vec3(cx + halfX + 0.04f, 1.9f, innerMidZ),
+                                     Vec3(0.04f, 0.9f, innerHalfZ), 0x3A2A1E, 2,
+                                     false, Mat(SurfaceMaterial::WOOD)));
+        // 吧台：沿后墙，黄铜压边
+        scene.blocks.push_back(Block(Vec3(cx, 1.28f, innerZ1 + 0.44f),
+                                     Vec3(halfX * 0.78f, 0.22f, 0.22f),
+                                     0x4A3220, 2, false,
+                                     Mat(SurfaceMaterial::WOOD)));
+        scene.blocks.push_back(Block(Vec3(cx, 1.53f, innerZ1 + 0.44f),
+                                     Vec3(halfX * 0.82f, 0.025f, 0.25f),
+                                     0x8C6A2E, 0, false,
+                                     Mat(SurfaceMaterial::METAL_POLISHED)));
+        // 后墙两层酒架与酒瓶
+        scene.blocks.push_back(Block(Vec3(cx, 2.10f, innerZ1 + 0.11f),
+                                     Vec3(halfX * 0.85f, 0.05f, 0.09f),
+                                     0x3A2818, 2, false,
+                                     Mat(SurfaceMaterial::WOOD)));
+        scene.blocks.push_back(Block(Vec3(cx, 2.44f, innerZ1 + 0.11f),
+                                     Vec3(halfX * 0.85f, 0.05f, 0.09f),
+                                     0x3A2818, 2, false,
+                                     Mat(SurfaceMaterial::WOOD)));
+        for (int b = 0; b < 5; ++b) {
+            const float bx =
+                cx - halfX * 0.60f + static_cast<float>(b) * halfX * 0.30f;
+            scene.blocks.push_back(Block(
+                Vec3(bx, 2.24f, innerZ1 + 0.13f), Vec3(0.045f, 0.13f, 0.045f),
+                (b % 2 == 0) ? 0x2E4A2C : 0x4A2A20, 9, false,
+                Mat(SurfaceMaterial::GLASS)));
+        }
+        // 吧台后的酒保剪影（躯干 + 头）
+        scene.blocks.push_back(Block(Vec3(cx + halfX * 0.44f, 1.42f,
+                                          innerZ1 + 0.80f),
+                                     Vec3(0.20f, 0.28f, 0.14f), 0x1C1512, 0,
+                                     false, Mat(SurfaceMaterial::FABRIC)));
+        scene.blocks.push_back(Block(Vec3(cx + halfX * 0.44f, 1.78f,
+                                          innerZ1 + 0.80f),
+                                     Vec3(0.10f, 0.11f, 0.10f), 0x1C1512, 0,
+                                     false, Mat(SurfaceMaterial::FABRIC)));
+        // 吊灯：吊杆 + 发光灯罩
+        scene.blocks.push_back(Block(Vec3(cx, 2.68f, innerZ1 + 0.95f),
+                                     Vec3(0.03f, 0.08f, 0.03f), 0x1A1410, 3,
+                                     false, Mat(SurfaceMaterial::METAL_MATTE)));
+        scene.blocks.push_back(Block(Vec3(cx, 2.55f, innerZ1 + 0.95f),
+                                     Vec3(0.17f, 0.06f, 0.17f), 0xFFD79A, 14,
+                                     false, Mat(SurfaceMaterial::EMISSIVE)));
+        scene.lights.push_back(Light(Vec3(cx, 2.25f, innerZ1 + 1.05f), 0xFFB268,
+                                     2.6f, 3.6f, 0.05f));
+        // 室内向窗外投的一盏很弱的暖光，让窗台与外墙有一圈反射
+        scene.lights.push_back(Light(Vec3(cx, 2.25f, -0.30f), 0xE8A860,
+                                     0.7f, 2.6f, 0.06f));
     }
     scene.blocks.push_back(Block(Vec3(0.0f, 0.42f, -0.02f),
                                  Vec3(7.0f, 0.42f, 0.06f), 0x3A3A40, 6));
@@ -467,8 +528,7 @@ SceneDef BuildExterior()
 
     scene.interactions.push_back(
         Interact("bar_entrance", Vec3(0.6f, 1.2f, 0.85f), 1.7f,
-                 "[E] 进入余烬酒吧"));
-    scene.interactions.push_back(
+                 "[E] 进入余烬酒吧"));    scene.interactions.push_back(
         Interact("car", Vec3(-3.2f, 1.1f, 4.3f), 2.2f, "[E] 上车前往铁港"));
     scene.interactions.push_back(
         Interact("street_sign", Vec3(2.2f, 1.3f, 0.9f), 1.9f, "[E] 看看招牌"));
@@ -476,6 +536,7 @@ SceneDef BuildExterior()
     scene.cameras.push_back(CameraZone(
         Vec3(-7.0f, 0.0f, 0.0f), Vec3(7.0f, 4.6f, 14.0f),
         Vec3(0.0f, 4.05f, 13.2f), Vec3(-0.85f, 0.95f, 3.2f), 56.0f));
+
     return scene;
 }
 

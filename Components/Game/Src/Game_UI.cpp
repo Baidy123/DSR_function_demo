@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace fc {
 
@@ -571,11 +572,74 @@ void GameUI::DrawTitle(float time, bool muted)
                  Color(1.0f, 0.75f, 0.35f, blink));
     TextCentered("WASD 移动 · 鼠标瞄准 · E 交互 · M 静音", 240.0f, 226.0f, 9,
                  420, DIM);
-    TextCentered("多面体建模 · 程序化材质 · 无贴图", 240.0f, 242.0f, 9, 420,
-                 Rgba(110, 130, 135));
     if (muted) {
         Text("静音", 434.0f, 8.0f, 9, 40, MAGENTA);
     }
+}
+
+void GameUI::DrawLoading(float progress, const std::string& label, float time)
+{
+    SpriteBatch& batch = m_device->Batch();
+    const Texture& white = m_device->White();
+    progress = Clamp(progress, 0.0f, 1.0f);
+
+    // 底色：近黑 + 两条极淡的横向光带，避免纯黑显得像卡死。
+    batch.DrawTexture(white, 0.0f, 0.0f, 480.0f, 270.0f, Rgba(4, 6, 9, 255));
+    batch.DrawTexture(white, 0.0f, 96.0f, 480.0f, 1.0f, Rgba(18, 30, 34, 60));
+    batch.DrawTexture(white, 0.0f, 176.0f, 480.0f, 1.0f, Rgba(18, 30, 34, 60));
+
+    // 四角终端括号
+    const Color frame = Rgba(57, 224, 208, 110);
+    const float inset = 12.0f;
+    const float len = 14.0f;
+    batch.DrawTexture(white, inset, inset, len, 1.0f, frame);
+    batch.DrawTexture(white, inset, inset, 1.0f, len, frame);
+    batch.DrawTexture(white, 480.0f - inset - len, inset, len, 1.0f, frame);
+    batch.DrawTexture(white, 480.0f - inset - 1.0f, inset, 1.0f, len, frame);
+    batch.DrawTexture(white, inset, 270.0f - inset - 1.0f, len, 1.0f, frame);
+    batch.DrawTexture(white, inset, 270.0f - inset - len, 1.0f, len, frame);
+    batch.DrawTexture(white, 480.0f - inset - len, 270.0f - inset - 1.0f, len,
+                      1.0f, frame);
+    batch.DrawTexture(white, 480.0f - inset - 1.0f, 270.0f - inset - len, 1.0f,
+                      len, frame);
+
+    // 标题
+    TextCentered("余烬自由城", 240.0f, 92.0f, 20, 400, BONE);
+    TextCentered("EMBER OF FREE CITY", 240.0f, 118.0f, 9, 400,
+                 Rgba(140, 186, 190));
+    batch.DrawTexture(white, 168.0f, 134.0f, 144.0f, 1.0f, Rgba(57, 224, 208, 80));
+
+    // 进度条：底槽 + 填充 + 前沿亮块
+    const float barX = 110.0f;
+    const float barY = 178.0f;
+    const float barW = 260.0f;
+    batch.DrawTexture(white, barX, barY, barW, 3.0f, Rgba(20, 32, 36, 220));
+    batch.DrawTexture(white, barX, barY, barW * progress, 3.0f,
+                      Rgba(57, 224, 208, 235));
+    const float headX = barX + barW * progress;
+    batch.DrawTexture(white, std::max(barX, headX - 10.0f), barY - 1.0f, 10.0f,
+                      5.0f, Rgba(255, 179, 71, 210));
+    // 端点刻度
+    for (int i = 0; i <= 10; ++i) {
+        const float x = barX + barW * (static_cast<float>(i) / 10.0f);
+        batch.DrawTexture(white, x, barY + 4.0f, 1.0f, 3.0f,
+                          Rgba(40, 70, 74, 190));
+    }
+
+    // 百分比 + 步骤说明
+    const int percent = static_cast<int>(progress * 100.0f + 0.5f);
+    char percentText[8];
+    std::snprintf(percentText, sizeof(percentText), "%3d%%", percent);
+    Text(percentText, barX + barW + 8.0f, barY - 4.0f, 9, 60,
+         Rgba(150, 200, 200));
+    Text(label, barX, barY + 12.0f, 8, 260, Rgba(120, 146, 148));
+
+    // 底部提示与扫描线
+    const float blink = 0.55f + 0.45f * std::sin(time * 4.2f);
+    Text("SYSTEM BOOT · ACCESSING FREE CITY NETWORK", 28.0f, 246.0f, 7, 300,
+         Color(70, 100, 104, blink));
+    const float scan = std::fmod(time * 26.0f, 270.0f);
+    batch.DrawTexture(white, 0.0f, scan, 480.0f, 1.0f, Rgba(90, 200, 200, 12));
 }
 
 void GameUI::DrawEpilogue(EndingChoice choice, float time)

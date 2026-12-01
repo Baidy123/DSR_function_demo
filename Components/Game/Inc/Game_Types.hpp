@@ -11,6 +11,9 @@
 
 namespace fc {
 
+/** @brief 启动加载的步骤数（解析网格 → 角色 → 渲染器 → 音频 → 头像 → 场景）。 */
+constexpr int BOOT_STEP_COUNT = 6;
+
 /** @brief 玩家移动速度（米/秒）。 */
 constexpr float PLAYER_SPEED = 3.0f;
 

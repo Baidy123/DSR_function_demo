@@ -18,7 +18,9 @@
 namespace fc {
 
 /** @brief 单帧最多支持的点光源数量。 */
-constexpr int MAX_POINT_LIGHTS = 8;
+// 街景除了路灯/雨棚/霓虹，还要给两扇橱窗背后的内景各留两盏暖光，
+// 8 盏会被截断导致橱窗内部全黑，因此上限提到 12。
+constexpr int MAX_POINT_LIGHTS = 12;
 
 /**
  * @brief 点光源参数。

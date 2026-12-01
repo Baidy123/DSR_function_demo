@@ -91,11 +91,14 @@ make -C Tools clean
 | `--choice` | `accept` / `wait` | 结局分支（配合 `--ui ending`） |
 | `--pose` | `none` / `aim` / `melee` / `walk` | 角色姿态：举枪、近战出拳或原地行走 |
 | `--open` | 构件 id（`bar_door` / `harbor_door` / `booth_curtain`） | 打开该门扇/门帘；配合 `--frames` 拍中间态 |
+| `--stage` | `0`–`8` | 直接跳到指定主线阶段（验证目标指引落点） |
 | `--frames` | 正整数 | 推进帧数，默认 150 |
 | `--out` | 路径 | 截图输出，默认 `Temp/Screenshots/<scene>_<ui>.bmp` |
 | `--meshes` | 目录 | 文本网格目录，默认 `Resources/Meshes/Props` |
 | `--flow` | 无 | 跑完整主线流程并断言，不截图 |
 | `--combat` | 无 | 战斗回归：命中扣血、俯仰限制、天空方向子弹不消失 |
+| `--meshaudit` | 无 | 网格结构审计：连通性 + 落地（不需要 D3D） |
+| `--boot` | 无 | 保留分帧启动，用于截取加载界面 |
 
 `OffscreenTest` 直接读取 `Resources/Meshes/Props/*.fcm` 并拼接成网格库，所以改完 `.fcm` 重新运行即可看到效果，不需要重新编译 exe。
 
