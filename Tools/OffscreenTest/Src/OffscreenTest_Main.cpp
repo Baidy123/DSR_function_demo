@@ -416,18 +416,6 @@ bool BoxesTouch(const AuditPrim& a, const AuditPrim& b, float tolerance)
     return overlapX && overlapY && overlapZ;
 }
 
-std::string JoinPath(const std::string& dir, const char* name)
-{
-    if (dir.empty()) {
-        return std::string(name);
-    }
-    const char last = dir.back();
-    if (last == '/' || last == '\\') {
-        return dir + name;
-    }
-    return dir + "/" + name;
-}
-
 /**
  * @brief 网格结构审计：一块整体（车辆/集装箱/纸箱等）不允许散成多块。
  */
