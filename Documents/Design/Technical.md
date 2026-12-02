@@ -1,16 +1,18 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T10:20:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
 | F-CORE-001 组件分层与依赖方向 | verified | 审查 `Components/*/Inc` 的 include 方向 |
+| F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
+| F-CORE-003 分帧启动与加载界面 | verified | `--boot` 截图 |
 | F-REND-001 3D 管线与后处理 | verified | `OffscreenTest` 截图、`make release` 零警告 |
 | F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组 |
 | F-WORLD-003 门 / 门帘动画几何 | verified | `--open` 三态截图 |
+| F-WORLD-004 网格整体性与落地 | verified | `--meshaudit` 72/72 |
 | F-CHAR-001 骨骼与角色建模 | verified | 姿态截图（`--pose`） |
 | F-AUDIO-001 程序化音频 | verified | 运行期听感 + 警报停止 |
-| F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
 
 > 构建规则见 `../Rules/Build.md`，测试规则见 `../Rules/Testing.md`，
 > 接口变更必须同步本文件的 §11 接口契约（R-DOC-012）。
@@ -34,10 +36,30 @@ flowchart TB
 - 依赖方向单向：`Main → Game → {World, Render, Audio} → Shared`；`Platform` 只被 `Main` 与 `Game` 调用。
 - 所有 D3D 对象封装在 `Render`；玩法层只通过 `SceneFrame`、`SpriteBatch`、`TextRenderer` 等接口间接使用。
 
+### 1.1 启动流程
+
+窗口创建后不允许出现无画面的黑帧。初始化被拆成可逐步推进的状态机：
+
+```text
+Initialize(hwnd, w, h, meshText, muted, animateBoot)
+  ├─ animateBoot = false（无头工具 / --shot）：FinishBoot() 一次跑完
+  └─ animateBoot = true（正常游玩）：只建设备/字体/UI，其余交给 UpdateBoot
+
+UpdateBoot(dt) 每帧最多推进一步（每步至少展示 0.12 s）：
+  0 解析 .fcm 网格库 → 1 构建角色 → 2 初始化渲染器 →
+  3 音频 → 4 烘头像 → 5 载入旧城区场景
+  → 进度补满 → m_bootFade 淡出 → m_booting = false → 主菜单
+```
+
+`Render()` 在 `m_booting` 时走 `RenderBoot()`，只清屏并画 `GameUI::DrawLoading`。
+`Update()` 在 `m_booting` 时不接受任何玩法输入。
+
+> **点光源上限**：`MAX_POINT_LIGHTS = 12`（C++ 与 HLSL 保持同步）。街景需要同时点亮
+> 路灯/雨棚/霓虹与两扇橱窗背后的内景，8 盏会被截断。
+
 ---
 
 ## 2. 组件职责
-
 | 组件 | 关键文件 | 职责 |
 | --- | --- | --- |
 | `Shared` | `Shared_Types.hpp`、`Shared_Math.*`、`Shared_Log.*` | Vec2/Vec3/Mat4/AABB/Color、碰撞与射线、日志 |
@@ -252,8 +274,11 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 - `OffscreenTest` 参数（以 `Tools/OffscreenTest/Src/OffscreenTest_Main.cpp` 的解析为准）：
   `--scene title|street|bar|harbor`、`--ui none|dialogue|shop|journal|ending|death|pause`、
   `--pose none|aim|melee|walk`、`--open <构件 id>`、`--frames <n>`、`--choice accept|wait`、
-  `--player <x> <z>`、`--out <path>`、`--meshes <dir>`、`--flow`、`--combat`。
+  `--player <x> <z>`、`--stage <0-8>`、`--out <path>`、`--meshes <dir>`、
+  `--flow`、`--combat`、`--meshaudit`、`--boot`。
 - 动画中间态用 `--frames` 逐帧推进 + 多次截图捕获（R-TEST-007）。
+- `--stage` 用于直接跳到某个主线阶段截图，验证目标指引落点。
+- `--meshaudit` 不需要 D3D：解析 `.fcm` 后检查每个网格的连通性与落地。
 
 ### 11.5 资产格式
 

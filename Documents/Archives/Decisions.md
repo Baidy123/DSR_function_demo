@@ -1,6 +1,6 @@
 # Decisions
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T10:20:00+08:00
 
 本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design/`，具体约束见 `../Rules/`。
 状态：`active / superseded / deprecated`。
@@ -19,6 +19,9 @@ Last-Modified: 2026-12-01T16:20:00+08:00
 | D-2026-12-01-10 | active | 弹道俯仰限制 ±6° + 准星压身时吸附胸口；瞄准落点永远落在地面平面，绝不允许“落到天上” | F-GAME-002、`Design/Gameplay.md` §4 |
 | D-2026-12-01-11 | active | 门扇/门帘由渲染层生成单位网格 + 场景只描述 `AnimPropDef`；不写进 `.fcm`（原点约定冲突） | F-WORLD-003、F-GAME-006、`Design/Technical.md` §11.6 |
 | D-2026-12-01-12 | active | 临街橱窗统一用镀膜玻璃（材质 12）+ 明亮发光背板；透明 alpha 只能在着色器里按材质白名单处理 | F-REND-002、`Design/Art.md` §3.3 |
+| D-2026-12-02-01 | active | 初始化拆成分帧状态机（6 步），窗口出现后立即画加载界面；无头工具用 `animateBoot=false` 一次跑完 | F-CORE-003、`Design/Technical.md` §1.1 |
+| D-2026-12-02-02 | active | `box`/`bevel` 的 sx/sy/sz 一律是全尺寸；整体资产必须连通且贴地，由 `--meshaudit` 把关 | F-WORLD-004、`Design/Art.md` §4.2 |
+| D-2026-12-02-03 | active | 橱窗背后是 1.6 m 深真实内景，不用贴图/屏幕空间伪造；点光源上限因此提到 12 | F-REND-002、`Design/Art.md` §4.3 |
 
 ## 变更规则
 

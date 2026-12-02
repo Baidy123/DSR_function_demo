@@ -1,6 +1,6 @@
 # 测试计划（Test Plan）
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T10:20:00+08:00
 
 > 测试**规则**见 `Rules/Testing.md`（R-TEST-001…008）；本文件只写工具用法、用例覆盖与验收清单。
 > 所有自动化测试必须**无头**运行：不抢鼠标键盘、不抢焦点、不抓屏。视觉验收只看离屏截图。
@@ -68,6 +68,32 @@ Last-Modified: 2026-12-01T16:20:00+08:00
 
 - 门 / 门帘需分别拍摄“关闭 / 中间态（`--frames` 较小）/ 全开”三张，
   确认没有穿过墙体、铰链位置正确（R-TEST-007）。
+
+### 3.3 网格整体性（`--meshaudit`）
+
+```powershell
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --meshaudit
+```
+
+- 对每个 `.fcm` 网格：基本体包围盒在 3.5 cm 容差内必须连通，整体底面必须贴地
+  （吊灯、壁灯、海报、门框等挂装件在白名单）。
+- 不依赖 D3D，改完资产可以直接跑。
+- 当前结果：`checked=72 failed=0`。
+
+### 3.4 启动加载与目标指引截图
+
+```powershell
+# 加载界面（第 20 帧 / 第 40 帧）
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --boot --frames 20 --out Temp\Screenshots\boot1.bmp
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --boot --frames 40 --out Temp\Screenshots\boot2.bmp
+
+# 目标指引：上车阶段 / 撤退阶段
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene street --stage 4 --player -2 6 --out Temp\Screenshots\obj_car.bmp
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene harbor --stage 7 --player -8 8 --out Temp\Screenshots\obj_exit.bmp
+```
+
+- 加载界面要有标题、进度条、步骤文字与百分比；不得出现纯黑帧。
+- 上车阶段的指引必须落在车上，撤退阶段的指引必须指回出口。
 
 ---
 

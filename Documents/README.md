@@ -1,6 +1,6 @@
 # Ember of Free City — 文档索引
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T12:10:00+08:00
 
 本文件是 `Documents/` 的**唯一目录索引与状态摘要**。详细行为以 `Design/` 与 `Rules/` 为准；
 本文件不复制规格正文（R-DOC-004）。入口与工作方式见仓库根 `AGENTS.md`。
@@ -62,12 +62,15 @@ Documents/
 | --- | --- | --- | --- | --- |
 | F-CORE-001 | 组件分层与依赖方向 | verified | `Design/Technical.md` | 审查 include 方向 |
 | F-CORE-002 | 构建与单文件产物 | verified | `Design/Technical.md` | `make release TARGET_FILE_NAME=TargetDev` |
+| F-CORE-003 | 分帧启动与加载界面 | verified | `Design/Technical.md` | `--boot` 截图 |
 | F-REND-001 | 3D 管线与后处理 | verified | `Design/Technical.md` | `OffscreenTest` 截图 |
 | F-REND-002 | 程序化图案与材质 | verified | `Design/Art.md` | 截图确认材质差异 |
 | F-REND-003 | 文字渲染与 UI 高清化 | verified | `Design/Art.md` | 截图文字锐利 |
+| F-REND-004 | 启动加载界面 | verified | `Design/Art.md` | `--boot` 截图 |
 | F-WORLD-001 | 场景与地形体块 | verified | `Design/World.md`、`Design/Art.md` | 三场景截图 |
 | F-WORLD-002 | 碰撞世界 | verified | `Design/Technical.md` | `UnitTests` 碰撞组 |
 | F-WORLD-003 | 门 / 门帘动画几何 | verified | `Design/Art.md`、`Design/Technical.md` | `--open` 三态截图 |
+| F-WORLD-004 | 网格整体性与落地 | verified | `Design/Art.md`、`Design/Technical.md` | `--meshaudit` 72/72 |
 | F-CHAR-001 | 骨骼与角色建模 | verified | `Design/Characters.md`、`Design/Technical.md` | `--pose` 截图 |
 | F-CHAR-002 | 敌人类型与强度 | verified | `Design/Characters.md` | `--flow` 遭遇战 |
 | F-GAME-001 | 移动与相机 | verified | `Design/Gameplay.md` | `--flow`、机位截图 |
@@ -76,6 +79,7 @@ Documents/
 | F-GAME-004 | 商店 / 背包 / 任务日志 | verified | `Design/Gameplay.md` | `UnitTests` |
 | F-GAME-005 | HUD / 暂停 / 死亡 / 结局 | verified | `Design/Gameplay.md` | `--flow` |
 | F-GAME-006 | 门与门帘交互动画 | verified | `Design/Gameplay.md` | `--open bar_door` / `--open booth_curtain` |
+| F-GAME-007 | 任务目标指引 | verified | `Design/Gameplay.md` | `--stage 4` / `--stage 7` 截图 |
 | F-STORY-001 | 主线闭环 | verified | `Design/Story.md` | `UnitTests`、`--flow` |
 | F-STORY-002 | 支线：点唱机 | verified | `Design/Story.md` | `UnitTests`、`--flow` |
 | F-AUDIO-001 | 程序化音频 | verified | `Design/Technical.md` | 运行期听感 |
@@ -89,7 +93,7 @@ Documents/
 
 | Task | 状态 | 说明 |
 | --- | --- | --- |
-| `Scene_Polish` | done | 场景建模补全 + 门/门帘动画 + 弹道修正；文档保留，下一轮按 R-DOC-007 清理 |
+| `Boot_And_Model_Fix` | done | 启动加载、模型整体性、橱窗内景、目标指引；文档保留，下一轮按 R-DOC-007 清理 |
 
 已完成的任务目录不在本轮删除（R-DOC-008）；需要旧内容时用
 `git log -- Documents/Tasks/<Task>` 与 `git show <commit>:.../Report.md`。
@@ -99,10 +103,11 @@ Documents/
 1. 战斗手感：命中停顿、屏幕震动、弹道拖尾与曳光弹颜色细分（F-GAME-002）。
 2. 敌人可读性：打手加“举棒起手”预告，让玩家能判断是否拉开（F-CHAR-002）。
 3. 场景：铁港西侧机位仍被西墙占去一块，可加货架或广告牌丰富立面（F-WORLD-001）。
-4. 场景：铁港东侧卷帘门仍是静态道具，可补开合动画（F-GAME-006）。
-5. 材质：玻璃是平面且无折射，只用菲涅尔控制 alpha（F-REND-002）。
-6. 音频：场景切换时确认音源不叠加；警报循环需要显式停止（F-AUDIO-001）。
-7. 文本纹理缓存无上限，长期运行建议字形图集或 LRU（技术债，见 `Design/Technical.md` §10）。
+4. 场景：铁港东侧卷帘门与集装箱端门仍是静态面板，可补开合动画（F-GAME-006）。
+5. 资产：新加的可辨识整体必须通过 `--meshaudit`（连通性 + 落地），否则视为未完成（F-WORLD-004）。
+6. 材质：玻璃是平面且无折射，只用菲涅尔控制 alpha（F-REND-002）。
+7. 音频：场景切换时确认音源不叠加；警报循环需要显式停止（F-AUDIO-001）。
+8. 文本纹理缓存无上限，长期运行建议字形图集或 LRU（技术债，见 `Design/Technical.md` §10）。
 
 ## 8. 历史索引
 

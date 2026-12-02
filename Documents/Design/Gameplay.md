@@ -1,6 +1,6 @@
 # 玩法（Design · Gameplay）
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T12:10:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Last-Modified: 2026-12-01T16:20:00+08:00
 | F-GAME-004 商店 / 背包 / 任务日志 | verified | `UnitTests` 背包与任务 |
 | F-GAME-005 HUD / 暂停 / 死亡 / 结局 | verified | `--flow` 死亡重试与两个结局 |
 | F-GAME-006 门与门帘交互动画 | verified | `--open bar_door` / `--open booth_curtain` 三态截图 |
+| F-GAME-007 任务目标指引 | verified | `--scene street --stage 4`、`--scene harbor --stage 7` 截图 |
 
 ---
 
@@ -29,6 +30,23 @@ flowchart LR
 
 - 单场景内以“走位 → 交互 → 读对白 → 目标更新”推进；没有复杂解谜。
 - 目标始终显示在 HUD 左上角，并用 3D 世界中的菱形标记指向具体位置。
+
+### 目标指引的落点规则
+
+指引标记必须落在**玩家下一步要接触的那个物体**上，不能落在空地或旧坐标：
+
+| 阶段 | 场景 | 指引位置 |
+| --- | --- | --- |
+| `ENTER_BAR` | 街道 | 酒吧门口 (0.6, 0.9) |
+| `TALK_BARTENDER` / `TALK_BIGSISTER` / `GET_GEAR` | 酒吧内 | 对应 NPC |
+| `GO_WAREHOUSE` | 街道 | **车** (-4.6, 4.3)，不是马路中间 |
+| `FIND_CARGO` | 铁港 | 货物 (0, 0) |
+| `DEFEAT_AGENTS` | 铁港 | 最近的存活敌人；清空后回货物区 |
+| `RETURN_BAR` | 铁港 | 西侧人行门 (-11.2, 7.0) |
+| `RETURN_BAR` | 街道 | 酒吧门口 (0.6, 0.9)；这一阶段车只弹「先交差」并拒绝出发，指车会把玩家引到走不通的点 |
+| `RETURN_BAR` | 酒吧内 | 大美卡座 (5.75, -3.55) |
+
+验收：`OffscreenTest --scene street --stage 4` 与 `--scene harbor --stage 7` 截图。
 
 ---
 

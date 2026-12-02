@@ -1,10 +1,36 @@
 # Documents ChangesLog
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T12:10:00+08:00
 
 本文件管理 `Documents/` 根级文档（`README.md`、`ChangesLog.md`、`Test_Plan.md`、
 `Tasks/`、`Archives/`）与仓库根 `AGENTS.md` 的变更；`Rules/` 与 `Design/` 各自有独立 ChangesLog。
 最新在最上方。
+
+## 2026-12-02T12:10:00+08:00 · CS-2026-12-02-04
+- 类型：文档同步 / 提交前收尾
+- 对象：F-WORLD-004、F-GAME-007、F-REND-002
+- 变更：
+  1. `Tasks/Boot_And_Model_Fix/Progress.md` 新增 B7「收尾复核」，记录提交前截图复查后追加的 5 处修正；
+  2. `Tasks/Boot_And_Model_Fix/Report.md` 的指引表把「街道 → 车」改为「街道 → 酒吧门口」；
+  3. `Documents/README.md` 当前重点与服务描述同步（本轮不需要新增 Feature）。
+- 原因：按 R-DOC-011 在提交前逐张复查截图，发现观感与指引各有一批问题，修完后必须回写任务文档。
+- 影响文件：`Documents/Tasks/Boot_And_Model_Fix/{Progress,Report}.md`、`Documents/README.md`、本文件。
+- 验证：`--meshaudit` 72/72；`--flow` 25/25；`--combat` 6/6；`UnitTests` 103/103。
+- 取代/关联：CS-2026-12-02-02、Design `CS-2026-12-02-03`。
+
+## 2026-12-02T10:20:00+08:00 · CS-2026-12-02-02
+- 类型：文档结构 / 任务生命周期
+- 对象：R-DOC-007、R-DOC-008、F-CORE-003、F-REND-004、F-WORLD-004、F-GAME-007
+- 变更：
+  1. 按 R-DOC-007 删除上一轮的 `Tasks/Scene_Polish/`（历史用 `git show` 查阅）；
+  2. 新增 `Tasks/Boot_And_Model_Fix/{Plan,Progress,Report}.md`；
+  3. `Documents/README.md` 补 4 个 Feature，Task 表改为本轮，当前重点更新；
+  4. `Test_Plan.md` 新增 §3.3 网格整体性（`--meshaudit`）与 §3.4 启动加载/目标指引截图；
+  5. `Archives/Decisions.md` 追加 D-2026-12-02-01…03；`Archives/Agent_Memory.md` 追加本轮简报。
+- 原因：本轮跨 `Render` / `Game` / `World` / `Tools` 四个域，按 R-DOC-005/R-DOC-009 必须建任务。
+- 影响文件：`Documents/Tasks/**`、`Documents/README.md`、`Documents/Test_Plan.md`、
+  `Documents/Archives/{Decisions,Agent_Memory}.md`、本文件。
+- 验证：`--meshaudit` 72/72；`UnitTests` 103；`--flow` 25；`--combat` 6。
 
 ## 2026-12-01T16:20:00+08:00 · CS-2026-12-01-08
 - 类型：文档结构 / 任务生命周期

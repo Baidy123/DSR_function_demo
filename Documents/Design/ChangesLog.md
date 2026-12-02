@@ -1,8 +1,44 @@
 # Design ChangesLog
 
-Last-Modified: 2026-12-01T16:20:00+08:00
+Last-Modified: 2026-12-02T12:10:00+08:00
 
 本文件管理 `Documents/Design/` 内所有设计文件；最新在最上方。
+
+## 2026-12-02T12:10:00+08:00 · CS-2026-12-02-03
+- 类型：Design / 资产约定与指引落点
+- 对象：F-WORLD-004、F-WORLD-001、F-GAME-007、F-REND-002
+- 变更：
+  1. `Art.md` §4.2 补两条资产生成的通用坑：壳体套壳体必须比外壳最窄处更窄；
+     大面积金属材质会整片提亮（集装箱顶板、引擎盖）。
+  2. `Art.md` 点光源上限由 8 更正为 12（本次实现值）。
+  3. `Gameplay.md` 指引表：`RETURN_BAR` 在街道由「车」改为「酒吧门口」——
+     该阶段车会拒绝出发，指车会把玩家引到走不通的点。
+  4. 车辆：引擎盖/后备箱盖改平整车漆面；座舱内腔收窄并补 A/B/C 柱与车窗压条。
+  5. `PROP_WORKBENCH` 重做为四条落地腿 + 围板 + 下层搁板。
+- 原因：提交前逐张截图复查发现三处「结构贴合但读起来散架」的观感问题，
+  以及一条会卡住玩家的指引落点。都属于上面两条通用坑的具体表现，需要写进约定。
+- 影响文件：`Design/{Art,Gameplay}.md`、`Resources/Meshes/Props/{street,harbor}.fcm`、本日志。
+- 验证：`--meshaudit` 72/72 不变；`--flow` 25/25；截图 `ck_car4` / `ck_harborW2` / `ck_box`。
+- 取代/关联：CS-2026-12-02-01。
+
+## 2026-12-02T10:20:00+08:00 · CS-2026-12-02-01
+- 类型：Design / 启动流程、场景与资产
+- 对象：F-CORE-003（新增）、F-REND-004（新增）、F-WORLD-004（新增）、F-GAME-007（新增）、F-REND-002、F-WORLD-001
+- 变更：
+  1. `Technical.md` 新增 §1.1 启动流程：分帧初始化（6 步）、`UpdateBoot` / `RenderBoot`、
+     `animateBoot` 参数语义；并说明 `MAX_POINT_LIGHTS` 从 8 提到 12 的原因。
+  2. `Technical.md` §11.4 补 `--stage` / `--meshaudit` / `--boot` 三个参数。
+  3. `Art.md` 新增 §4.2 网格整体性（全尺寸约定、连通性、落地）与 §4.3 橱窗内景
+     （1.6 m 深真实房间 + 两盏点光源 + 镀膜玻璃）。
+  4. `Gameplay.md` 新增「目标指引的落点规则」表：上车指车、铁港撤退指出口、
+     战斗阶段指最近敌人；并补 F-GAME-007。
+  5. 移除主菜单底部的「多面体建模 · 程序化材质 · 无贴图」说明文字。
+- 原因：用户实机反馈：启动黑屏、车辆与纸箱散架、橱窗看不到店内、上车与撤退没有正确指引。
+- 影响文件：`Design/{Technical,Art,Gameplay}.md`、`Components/**`、`Resources/Meshes/Props/*.fcm`、
+  `Tools/OffscreenTest/**`、本日志。
+- 验证：`--meshaudit` 72/72；`UnitTests` 103；`--flow` 25；`--combat` 6；
+  `--boot` 与 `--stage` 截图见 `Temp/Screenshots/`。
+- 取代/关联：D-2026-12-02-01…03。
 
 ## 2026-12-01T16:20:00+08:00 · CS-2026-12-01-07
 - 类型：Design / 场景与战斗行为
