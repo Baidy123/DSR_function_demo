@@ -893,8 +893,9 @@ HRESULT CompileShader(const char* source, const char* entry, const char* target,
                       ComPtr<ID3DBlob>& blob)
 {
     ComPtr<ID3DBlob> errors;
-    // 优化等级用 1：场景着色器在 O3 下要编译 5 s 以上，O1 能把启动等待砍掉一半，
-    // 而像素着色器是每像素固定运算量，实测帧时差异可以忽略。
+    // 优化等级固定 O3：实测 O1 与 O3 的编译耗时几乎相同（都是 5 s 量级，
+    // 成本主要在解析/校验而非优化），但 O3 的像素着色器快约一倍，
+    // 所以启动那几秒交给后台线程，运行时用优化过的字节码。
     const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS |
                        D3DCOMPILE_OPTIMIZATION_LEVEL3;
     const HRESULT hr = D3DCompile(source, std::strlen(source), "inline", nullptr,
