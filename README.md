@@ -122,5 +122,5 @@ make -C Tools                                            # 构建两个工具
 ## 8. 文档
 
 从 `AGENTS.md` 开始（阅读顺序 / 优先级 / 每轮文档义务），然后看 `Documents/README.md` 的
-Feature 状态与当前重点。规则在 `Documents/Rules/`，设定与行为在 `Documents/Design/`，
-验收在 `Documents/Test_Plan.md`。
+Feature 状态与当前重点。规则在 `Documents/Rules/`，设置与行为在 `Documents/Design_Features/`，
+验收清单在 `Documents/Design_Features/Technical.md` §12，工具用法在 `Tools/README.md`。

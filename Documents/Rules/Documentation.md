@@ -1,6 +1,6 @@
 # 文档规范（Rules · Documentation）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：`Documents/` 的结构、索引、ChangesLog、任务分级与生命周期、轮次简报、每轮对账。
 
@@ -11,9 +11,10 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 按顺序完成：
 
-1. 更新受影响的 `Documents/Design/*.md` 或 `Documents/Rules/*.md`，只保留最新有效内容；
-2. 在对应的 `ChangesLog.md` **顶部**写入带时间戳、原因、验证的条目
-   （`Rules/ChangesLog.md`、`Design/ChangesLog.md`、`Documents/ChangesLog.md` 三选一或同 ID 同写）；
+1. 更新受影响的 `Documents/Design_Features/*.md` 或 `Documents/Rules/*.md`，只保留最新有效内容；
+2. 在对应的 `ChangesLog.md` **顶部**写入带时间戳、原因、验证的条目：
+   规则变更写 `Rules/ChangesLog.md`，Feature/行为变更写 `Design_Features/ChangesLog.md`，
+   跨两类时用同一个 Change Set ID 两边同写；**不再有根级 ChangesLog**；
 3. 更新 `Documents/README.md` 的 Feature/Task 状态与当前重点；
 4. 行为变化附测试/检查结果（见 `Rules/Testing.md`）；
 5. 大任务同步 `Documents/Tasks/<Task>/Plan.md`、`Progress.md`、`Report.md`。
@@ -22,7 +23,7 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 ## R-DOC-002（MUST）只保留最新有效内容
 
-- `Design/` 与 `Rules/` 不保留历史版本；正文描述“现在是什么”。
+- `Design_Features/` 与 `Rules/` 不保留历史版本；正文描述“现在是什么”。
 - 历史原因、旧值、推翻关系写入 ChangesLog，不在正文里堆叠。
 - 被删除/取代的条目不留正文；在 ChangesLog 记录“被取代/删除”，并用 `~~删除线~~` 或
   “已被 R-XXX-00N 取代”标注。
@@ -48,7 +49,7 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 ## R-DOC-004（MUST）README 是索引，不是第二份规格
 
 - `Documents/README.md` 只做：目录地图、Feature/Task 状态摘要、当前重点、阅读顺序、历史索引。
-- 详细行为以 `Design/` 与 `Rules/` 为准；冲突时立即修正 README，不扩大 README。
+- 详细行为以 `Design_Features/` 与 `Rules/` 为准；冲突时立即修正 README，不扩大 README。
 - Feature 状态统一 `planned / in_progress / implemented / verified / deprecated`；
   Task 状态统一 `planned / active / done / blocked`。
 
@@ -78,7 +79,7 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 ```
 
 - 最新记录在最上方；每条必须有作者署名（实际执行该轮的 Agent 模型名），不得匿名。
-- 具体功能/规则细节写 `Design/` + ChangesLog，不复制到 Agent_Memory。
+- 具体功能/规则细节写 `Design_Features/` + ChangesLog，不复制到 Agent_Memory。
 
 ## R-DOC-007（MUST）新工作轮开始时清理旧任务文档
 
@@ -119,18 +120,18 @@ git show <commit>:Documents/Tasks/<Task>/Report.md
 2. **引用真实**：文档里引用的命令、文件、类、宏必须真实存在
    （命令以 `Tools/README.md` 与 `Tools/*/Src` 为唯一来源；常量以源码 `constexpr` 为唯一来源）；
 3. **无残留描述**：不得描述已删除的文件、类、字段、开关、基线数字；
-4. **时间戳对齐**：改动过的 `Design/`、`Rules/` 文件头 `Last-Modified` 等于其 ChangesLog 最新条目时间戳；
+4. **时间戳对齐**：改动过的 `Design_Features/`、`Rules/` 文件头 `Last-Modified` 等于其 ChangesLog 最新条目时间戳；
 5. **正文干净**：无未展开的转义序列、无失效相对路径、无复制粘贴断行、无重复编号。
 
 无法判定（代码与文档谁对）时按 `AGENTS.md` §2 报告冲突并等待用户裁决，不得擅自选边。
 
 ## R-DOC-012（MUST）接手与交接
 
-1. 接手工作第一步：读 `AGENTS.md` → `Documents/README.md` 状态表 → 相关 `Rules/` 与 `Design/`
+1. 接手工作第一步：读 `AGENTS.md` → `Documents/README.md` 状态表 → 相关 `Rules/` 与 `Design_Features/`
    → `git log --oneline -5` 与 `git status`。
 2. `Archives/Agent_Memory.md` 只在需要了解“上一轮做了什么”时按时间倒序浏览，不作为规范依据。
 3. 接口变更（函数签名、资源名、场景 ID、资产格式、顶点布局）必须写入
-   `Documents/Design/Technical.md` 的“接口契约”，不能只写在简报里。
+   `Documents/Design_Features/Technical.md` 的“接口契约”，不能只写在简报里。
 4. 未经用户明确要求不删除他人阶段成果；必须替换时先登记原因。
 
 验证：每轮收口按 R-DOC-011 五项逐条核对，结果写入 ChangesLog 的“验证”字段。

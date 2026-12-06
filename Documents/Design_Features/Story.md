@@ -1,6 +1,6 @@
 # 剧情（Design · Story）
 
-Last-Modified: 2026-12-01T12:20:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Last-Modified: 2026-12-01T12:20:00+08:00
 | F-STORY-002 支线：点唱机 | verified | `UnitTests` jukebox 节点、`--flow` 第 4/7/10 步 |
 
 > 对白与事件由 `Components/Game/Src/Game_Story.cpp` 定义，结构体在 `Game_Dialogue.hpp`。
-> 原始人物与关系来自 `Documents/场景剧本.docx`；扩展部分以不改变人物为准（R-SCOPE-004）。
+> 原始人物与关系来自 `../Archives/Scene_Script.md`（原 `场景剧本.docx`）；扩展部分以不改变人物为准（R-SCOPE-004）。
 
 ---
 

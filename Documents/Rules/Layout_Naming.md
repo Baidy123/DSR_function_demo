@@ -1,6 +1,6 @@
 # 目录与命名（Rules · Layout & Naming）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：仓库目录结构、目录硬性规则、文件与标识符命名。
 
@@ -21,12 +21,9 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 ├─ Documents/
 │  ├─ README.md                # 唯一索引与状态摘要
 │  ├─ Rules/                   # 当前有效约束（含 ChangesLog）
-│  ├─ Design/                  # 当前有效设计与行为（含 ChangesLog）
+│  ├─ Design_Features/         # 当前有效功能与行为（F-*，含 ChangesLog）
 │  ├─ Tasks/                   # 大任务 Plan / Progress / Report
-│  ├─ Archives/                # 轮次简报与非规则类决策
-│  ├─ Test_Plan.md             # 工具用法、用例覆盖、验收清单
-│  ├─ ChangesLog.md            # 根级文档（索引/任务/归档）变更流水
-│  └─ 场景剧本.docx            # 唯一原始设定（二进制，只读）
+│  └─ Archives/                # 轮次简报、跨域决策、原始剧本（Scene_Script.md）
 ├─ Resources/
 │  ├─ Meshes/Props/*.fcm       # 文本网格资产（UTF-8、LF）
 │  └─ Resources.rc             # 把 .fcm 以 RCDATA 打进 exe
@@ -51,7 +48,8 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 ## R-NAME-001（MUST）文件名只用 ASCII
 
-文件名只用 ASCII 字母、数字、下划线，禁止空格与中文（`场景剧本.docx` 为唯一历史例外，只读不改名）。
+文件名只用 ASCII 字母、数字、下划线，禁止空格与中文。
+原始剧本已从 `场景剧本.docx` 转为 `Documents/Archives/Scene_Script.md`，仓库内不再有中文文件名。
 
 ## R-NAME-002（MUST）源码文件以组件名作前缀
 

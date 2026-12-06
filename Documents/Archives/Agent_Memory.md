@@ -1,12 +1,22 @@
 # Agent Memory
 
-Last-Modified: 2026-12-02T10:20:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 > 工作轮简报日志，**非规范文件**。最新记录在最上方。
-> 需求见 `../Design/`，规则见 `../Rules/`；历史详情见各 ChangesLog 与 Git 提交。
+> 需求见 `../Design_Features/`，规则见 `../Rules/`；历史详情见各 ChangesLog 与 Git 提交。
 > 每条格式：时间戳 + 轮次标题 + 作者（实际执行 Agent 模型名）+ 1–3 条简述。
 > 本文件由旧 `Documents/Agent_Mem.md` 降级而来（R-DOC-006）：状态并入 `../README.md`，
-> 接口契约并入 `../Design/Technical.md` §11，历轮改动细节见 `../Design/ChangesLog.md` 与 Git 历史。
+> 接口契约并入 `../Design_Features/Technical.md` §11，历轮改动细节见 `../Design_Features/ChangesLog.md` 与 Git 历史。
+
+## 2026-12-06T10:10:00+08:00 · 文档结构精简：双日志 + 剧本转文本
+作者：DeepSeek-V4.1-Flash
+
+- 删除根级 `Documents/ChangesLog.md`，条目按 Rule / Feature 归入 `Rules/ChangesLog.md` 与
+  `Design_Features/ChangesLog.md`；`Design/` 更名为 `Design_Features/`。
+- 删除 `Documents/Test_Plan.md`：工具用法归 `Tools/README.md`，测试覆盖与视觉验收清单并入
+  `Design_Features/Technical.md` §12（新增 F-TOOL-001）。
+- `场景剧本.docx` 转为 `Archives/Scene_Script.md`（873 行，逐段对应，未删节）；仓库不再有中文文件名与二进制文档。
+- 验证：全仓 `grep` 无 `Test_Plan` / `Documents/ChangesLog.md` / `Documents/Design/` / `场景剧本.docx` 残留引用。
 
 ## 2026-12-02T10:20:00+08:00 · 启动加载 + 模型整体性 + 目标指引
 作者：DeepSeek-V4.1-Flash

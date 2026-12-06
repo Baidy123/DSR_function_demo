@@ -1,6 +1,6 @@
 # 资源与编码（Rules · Assets）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：文本编码、换行、二进制禁入、美术资产的三处来源、命名与隐私。
 
@@ -15,8 +15,8 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 ## R-ASSET-003（MUST）禁止入库二进制素材
 
-- `.png`、`.bmp`、`.jpg`、`.wav`、`.ttf`、`.bin` 等一律不入库；截图与导出只写 `Temp/`。
-- `.docx` 仅允许 `Documents/场景剧本.docx` 这一份原始设定。
+- `.png`、`.bmp`、`.jpg`、`.wav`、`.ttf`、`.bin`、`.docx` 等一律不入库；截图与导出只写 `Temp/`。
+- 原始剧本已转为纯文本 `Documents/Archives/Scene_Script.md`，仓库内不再保留任何二进制文档。
 
 ## R-ASSET-004（MUST）三维美术只来自三处
 
@@ -34,7 +34,7 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 - `.fcm` 用 `pattern <名称|编号>` 与 `surface <名称|编号>` 指令；编号与
   `Shared_Types.hpp` 的枚举一致（图案 0–28、材质 0–12）。
 
-验证：`Resources/Meshes/Props/*.fcm` 抽检；离屏截图确认材质差异（见 `Documents/Test_Plan.md`）。
+验证：`Resources/Meshes/Props/*.fcm` 抽检；离屏截图确认材质差异（见 `Documents/Design_Features/Technical.md` §12）。
 
 ## R-ASSET-006（MUST）资产名 ASCII 大写下划线
 

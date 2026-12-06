@@ -1,8 +1,41 @@
-# Design ChangesLog
+# Design_Features ChangesLog
 
-Last-Modified: 2026-12-02T12:10:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
-本文件管理 `Documents/Design/` 内所有设计文件；最新在最上方。
+本文件管理 `Documents/Design_Features/` 内所有设计文件；最新在最上方。
+本日志同时承接原 `Documents/ChangesLog.md` 中与 Feature 相关的条目（该文件已移除）。
+
+## 2026-12-06T10:10:00+08:00 · CS-2026-12-06-01
+- 类型：文档结构 / 目录重命名与日志合并
+- 对象：F-DOC-001、F-TOOL-001
+- 变更：
+  1. `Documents/Design/` 重命名为 `Documents/Design_Features/`（`git mv` 保留历史），
+     六份设计文件与 `ChangesLog.md` 一并迁移；
+  2. 原 `Documents/ChangesLog.md` 中与 Feature 相关的条目（CS-2026-12-02-04）迁入本日志，
+     其余结构性条目迁入 `../Rules/ChangesLog.md`，根级 ChangesLog 已删除；
+  3. 原 `Documents/Test_Plan.md` 移除：工具用法保留在 `Tools/README.md`，
+     测试覆盖、流程步骤、视觉验收清单并入 `Technical.md` 新增的 §12；
+     新增 Feature `F-TOOL-001 测试与验收覆盖`；
+  4. 原 `Documents/场景剧本.docx` 转为 `../Archives/Scene_Script.md`（纯文本，可检索），
+     docx 已删除。
+- 原因：根级 ChangesLog 与两本 Domain 日志职责重叠，维护三份台账反而容易漏记；
+  `Test_Plan.md` 是旧文档体系的残留（与 `Tools/README.md`、`Rules/Testing.md` 重复）。
+- 影响文件：`Documents/Design_Features/**`、`Documents/Archives/Scene_Script.md`、本日志。
+- 验证：全仓 `grep` 无 `Test_Plan`、`Documents/ChangesLog.md`、`Documents/Design/` 残留引用；
+  `Scene_Script.md` 共 873 行，与 docx 的 539 段逐段对应（只加标题层级与空行，未删节）。
+- 取代/关联：CS-2026-12-02-03、`Rules/ChangesLog.md` 的 CS-2026-12-06-01。
+
+## 2026-12-02T12:10:00+08:00 · CS-2026-12-02-04
+- 类型：文档同步 / 提交前收尾
+- 对象：F-WORLD-004、F-GAME-007、F-REND-002
+- 变更：
+  1. `Tasks/Boot_And_Model_Fix/Progress.md` 新增 B7「收尾复核」，记录提交前截图复查后追加的 5 处修正；
+  2. `Tasks/Boot_And_Model_Fix/Report.md` 的指引表把「街道 → 车」改为「街道 → 酒吧门口」；
+  3. `Documents/README.md` 当前重点与服务描述同步（该轮不需要新增 Feature）。
+- 原因：按 R-DOC-011 在提交前逐张复查截图，发现观感与指引各有一批问题，修完后必须回写任务文档。
+- 影响文件：`Tasks/Boot_And_Model_Fix/{Progress,Report}.md`、`Documents/README.md`、原根级 ChangesLog。
+- 验证：`--meshaudit` 72/72；`--flow` 25/25；`--combat` 6/6；`UnitTests` 103/103。
+- 取代/关联：CS-2026-12-02-02、CS-2026-12-02-03。
 
 ## 2026-12-02T12:10:00+08:00 · CS-2026-12-02-03
 - 类型：Design / 资产约定与指引落点

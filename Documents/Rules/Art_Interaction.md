@@ -1,6 +1,6 @@
 # 美术与交互基调（Rules · Art & Interaction）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：渲染观感、世界尺度、色彩、场景氛围、UI 风格、交互反馈。
 
@@ -47,4 +47,4 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 - 血量、警报、选中项、可用/不可用等状态，必须文本或图形同时表达。
 
-验证：离屏截图逐张核对 `Documents/Test_Plan.md` §4 视觉验收清单。
+验证：离屏截图逐张核对 `Documents/Design_Features/Technical.md` §12.4 视觉验收清单。

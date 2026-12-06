@@ -1,6 +1,6 @@
 # 测试与验证（Rules · Testing）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：测试执行时机、无头约束、工具分工、断言要求、视觉验收、提交前清单。
 
@@ -24,19 +24,20 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 ## R-TEST-004（MUST）改工具必须同步说明
 
 - 修改 `Tools/` 的检查项、参数或输出，必须在同一提交同步：
-  `Tools/README.md`（用途/命令/产物/注意事项）与 `Documents/Test_Plan.md`（覆盖与清单）。
+  `Tools/README.md`（用途/命令/产物/注意事项）与 `Documents/Design_Features/Technical.md` §12（覆盖与清单）。
 - 新增命令行开关必须在 `Tools/README.md` 给出可复跑示例。
 
 ## R-TEST-005（MUST）行为变化必须附可复核断言
 
-- 新功能或修 Bug 至少增加/更新一个 `Tools` 断言，或在 `Test_Plan.md` 写明人工核对步骤。
+- 新功能或修 Bug 至少增加/更新一个 `Tools` 断言，或在 `Design_Features/Technical.md` §12
+  写明人工核对步骤。
 - 不能只提供“看起来正常”的截图；像素、状态或数据至少有一个可自动判据。
-- 验证命令写进 `Documents/Design/<对应文件>.md` 的“验收”或 `Test_Plan.md`，不能只留在聊天记录里。
+- 验证命令写进 `Documents/Design_Features/<对应文件>.md` 的“验收”或 §12，不能只留在聊天记录里。
 
 ## R-TEST-006（MUST）视觉验收以离屏截图为准
 
 - 禁止占用用户屏幕；截图只写 `Temp/Screenshots/`。
-- 提交前按 `Documents/Test_Plan.md` §4 清单逐项核对关键画面。
+- 提交前按 `Documents/Design_Features/Technical.md` §12.4 清单逐项核对关键画面。
 
 ## R-TEST-007（MUST）动画与姿态必须捕获中间态
 
@@ -49,9 +50,9 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 - [ ] `make release TARGET_FILE_NAME=TargetDev` 零警告。
 - [ ] Release 产物可启动并完成主线。
 - [ ] `make -C Tools` 通过；针对性测试全部 PASS。
-- [ ] 四名角色形象、对白、性格与 `Documents/Design/Characters.md`、`Story.md` 一致。
+- [ ] 四名角色形象、对白、性格与 `Documents/Design_Features/Characters.md`、`Story.md` 一致。
 - [ ] 商店、支线、战斗失败重试、两个结局可达。
 - [ ] 截图写在 `Temp/`，仓库无二进制素材与临时文件。
-- [ ] 文档按 R-DOC-001 更新完毕（`Documents/README.md` 状态与 ChangesLog 对齐）。
+- [ ] 文档按 R-DOC-001 更新完毕（`Documents/README.md` 状态与对应 ChangesLog 对齐）。
 
-验证：清单逐项打勾；结果写入 `Documents/Design/ChangesLog.md` 或 `Documents/ChangesLog.md` 的“验证”字段。
+验证：清单逐项打勾；结果写入 `Documents/Design_Features/ChangesLog.md` 或 `Documents/Rules/ChangesLog.md` 的“验证”字段。

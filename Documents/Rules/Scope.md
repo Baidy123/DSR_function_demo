@@ -1,6 +1,6 @@
 # 项目定位与创作边界（Rules · Scope）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：项目定位、完成标准、非目标、创作边界。本文件夹内其余规则都为满足这些目标服务；
 本文件的创作边界优先于一切实现偏好。
@@ -12,7 +12,7 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 | 作品名 | 《余烬自由城》 / **Ember of Free City** |
 | 类型 | 复古低清多面体（low-poly）第三人称叙事动作 Demo |
 | 主题 | 接入、归属、灰色生存；自由城的霓虹与制度性排斥 |
-| 输入 | `Documents/场景剧本.docx`（唯一原始设定，角色设定必须保护）+ 远端 Godot 仓库的既有世界观 |
+| 输入 | `Documents/Archives/Scene_Script.md`（唯一原始设定，角色设定必须保护）+ 远端 Godot 仓库的既有世界观 |
 | 产出 | 单个 `Build/Release/Target.exe`，双击即玩，不依赖外部资产或运行时 DLL |
 | 时长 | 15–25 分钟（探索、对话、商店、一场遭遇战、结局） |
 | 技术栈 | C++17 + Win32 + Direct3D 11 + 自研 3D/UI/音频管线（无第三方引擎、无第三方运行时库） |
@@ -35,12 +35,12 @@ Last-Modified: 2026-12-01T12:00:00+08:00
 
 ## R-SCOPE-004（MUST）创作边界（最高优先级）
 
-1. **原始角色不可改写**：姓名、身份、背景、性格、动机、人物关系必须与 `场景剧本.docx` 一致。
+1. **原始角色不可改写**：姓名、身份、背景、性格、动机、人物关系必须与 `Archives/Scene_Script.md` 一致。
 2. 允许扩展：世界观细节、城市地理、组织与科技名词、敌人类型、支线事件、视觉设计。
 3. 扩展与原文冲突时以原文为准，并在 `Documents/Archives/Decisions.md` 与
-   `Documents/Design/ChangesLog.md` 登记冲突点与取舍。
-4. 基调保持“克制的赛博黑色”：不煽情、不说教，用环境、交易和短对白表达制度性困境。
+   `Documents/Design_Features/ChangesLog.md` 登记冲突点与取舍。
+4. 基调保持“克制的赛博黑色”：不惰情、不说教，用环境、交易和短对白表达制度性困境。
 5. 不添加与原文气质不符的要素（魔法、无厘头搞笑、过度血腥）。
 
-验证：对白与角色设定对照 `Documents/Design/Characters.md`、`Documents/Design/Story.md`；
-冲突登记见 `Documents/Design/ChangesLog.md`。
+验证：对白与角色设定对照 `Documents/Design_Features/Characters.md`、`Documents/Design_Features/Story.md`；
+冲突登记见 `Documents/Design_Features/ChangesLog.md`。

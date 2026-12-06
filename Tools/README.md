@@ -109,8 +109,8 @@ make -C Tools clean
 1. 两个工具都必须**无头**运行：不创建可见窗口、不抢焦点、不抓屏、不移动鼠标。
 2. 截图一律写 `Temp/`，不允许写进 `Tools/` 或仓库根目录。
 3. 新增工具时：建 `Inc/` + `Src/`，在 `Tools/Makefile` 里加目标，并同步更新本文件、
-   `Documents/Test_Plan.md`、受影响的 `Documents/Design/*.md` 与 `Documents/ChangesLog.md`
-   （R-TEST-004、R-DOC-001）。
+   `Documents/Design_Features/Technical.md` §12、受影响的 `Documents/Design_Features/*.md`
+   与对应 ChangesLog（`Rules/` 或 `Design_Features/`，R-TEST-004、R-DOC-001）。
 4. 工具里可以用 `GameApp` 的 `Debug*` 钩子，但正式玩法路径不得依赖这些钩子。
 5. 修改渲染相关代码后，至少跑一次 `--scene bar --ui dialogue`、`--scene street --pose aim`
    与 `--flow`，确认 UI、角色姿态与流程不回归。

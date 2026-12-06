@@ -1,6 +1,6 @@
 # 仓库与 Git（Rules · Repository & Git）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 范围：提交身份、分支、提交颗粒度、推送、临时文件、敏感信息。
 
@@ -21,7 +21,7 @@ user.email = <>
 ## R-GIT-003（MUST）按节点提交
 
 - 一个提交只解决一个可说明的功能/修复/文档节点；不提交半成品。
-- 行为变化与对应的 `Documents/Design/*.md`、`ChangesLog.md`、`Documents/README.md` 状态尽量同一提交。
+- 行为变化与对应的 `Documents/Design_Features/*.md`、`ChangesLog.md`、`Documents/README.md` 状态尽量同一提交。
 - 提交信息用简洁中文，说明“改了什么 + 为什么”；多行信息写入 `Temp/` 的 UTF-8 文件后用
   `git commit -F <文件>` 提交。
 
@@ -39,6 +39,6 @@ user.email = <>
 ## R-GIT-006（MUST）提交前检查工作区
 
 - `git status` 必须干净可解释：`Build/`、`Temp/`、`*.o`、`*.exe` 不得入库。
-- 发现提交含敏感信息或隐私路径，立即在下一提交中移除并登记到 `Documents/ChangesLog.md`。
+- 发现提交含敏感信息或隐私路径，立即在下一提交中移除并登记到 `Documents/Rules/ChangesLog.md`。
 
 验证：`git status --short`、`git log --oneline -5`、`git show --stat`。

@@ -1,6 +1,6 @@
 # 玩法（Design · Gameplay）
 
-Last-Modified: 2026-12-02T12:10:00+08:00
+Last-Modified: 2026-12-06T10:10:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ flowchart LR
   收拢后能从门洞走进卡座。
 - 门扇不参与碰撞：关闭时玩家仍可穿过门洞，避免把自己卡在门口。
 - 构件由场景数据（`SceneDef::animProps`）描述位置与尺寸，
-  几何由渲染层程序化生成，见 `Design/Technical.md` §11.6。
+  几何由渲染层程序化生成，见 `Technical.md` §11.6。
 
 ---
 
