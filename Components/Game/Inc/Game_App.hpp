@@ -58,6 +58,15 @@ public:
     bool IsBooting() const { return m_booting; }
 
     /**
+     * @brief 是否需要显示系统鼠标指针。
+     *
+     * 只有真正在场景里操作时才用自绘准星，其余状态（标题、加载、对话、
+     * 商店、日志、暂停、死亡、结局、转场）都要有系统指针，否则看不到鼠标。
+     * @return 需要显示返回 true。
+     */
+    bool WantsSystemCursor() const { return m_mode != GameMode::PLAYING; }
+
+    /**
      * @brief 释放资源。
      */
     void Shutdown();
@@ -109,6 +118,9 @@ public:
     void SetCaptureMode(bool enabled) { m_device.SetCaptureMode(enabled); }
 
     // ---- 无头测试入口 ----
+    /** @brief 无头测试用：设置玩家朝向与瞄准方向（度）。 */
+    void DebugSetPlayerYaw(float yawDegrees);
+
     void DebugLoadScene(SceneId scene);
     void DebugSetMode(GameMode mode);
     void DebugSetQuestStage(int main, int side);
@@ -231,6 +243,22 @@ private:
     void SpawnAmbush();
     void SpawnBlood(Vec3 position);
     void SpawnSparks(Vec3 position, Color color);
+
+    /**
+     * @brief 生成枪口火焰与硝烟。
+     * @param [IN] muzzle 枪口世界坐标。
+     * @param [IN] direction 弹道方向（用于拉长火焰）。
+     * @param [IN] hostile 是否敌方子弹（换一套配色）。
+     */
+    void SpawnMuzzleFlash(const Vec3& muzzle, const Vec3& direction,
+                          bool hostile);
+
+    /**
+     * @brief 抛出一枚弹壳。
+     * @param [IN] muzzle 枪口世界坐标。
+     * @param [IN] forward 开火方向（用于确定弹出到右手侧）。
+     */
+    void SpawnShellCasing(const Vec3& muzzle, const Vec3& forward);
     void SpawnPickup(PickupType type, Vec3 position, int amount);
     void AddToast(const std::string& text, Color color);
     void TriggerShake(float intensity, float duration);
@@ -324,6 +352,8 @@ private:
     bool m_debugWalkPose = false;
     bool m_debugAimPose = false;
     bool m_debugMeleePose = false;
+    float m_debugFacing = 0.0f;      ///< 无头截图用的固定朝向（弧度）。
+    bool m_debugFacingSet = false;
 
     int m_noGearToastCooldown = 0;
     Vec3 m_lastBulletDirection;   ///< 最近一次发射方向（无头测试断言用）。

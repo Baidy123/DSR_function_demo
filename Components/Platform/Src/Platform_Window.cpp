@@ -26,7 +26,8 @@ bool Window::Create(int width, int height, const wchar_t* title, bool visible)
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = &Window::WndProc;
     wc.hInstance = m_instance;
-    wc.hCursor = nullptr;
+    // 边框与非客户区的默认光标：箭头。客户区由 WM_SETCURSOR 控制。
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     wc.lpszClassName = WINDOW_CLASS_NAME;
     if (RegisterClassExW(&wc) == 0) {
@@ -84,6 +85,29 @@ void Window::SetTitle(const wchar_t* title)
 {
     if (m_handle != nullptr && title != nullptr) {
         SetWindowTextW(m_handle, title);
+    }
+}
+
+void Window::Show()
+{
+    if (m_handle == nullptr) {
+        return;
+    }
+    ShowWindow(m_handle, SW_SHOW);
+    SetForegroundWindow(m_handle);
+}
+
+void Window::SetCursorVisible(bool visible)
+{
+    if (m_cursorVisible == visible) {
+        return;
+    }
+    m_cursorVisible = visible;
+    // 立刻生效：不用等下一次 WM_SETCURSOR（鼠标不动时那个消息不会来）。
+    if (visible) {
+        SetCursor(LoadCursor(nullptr, IDC_ARROW));
+    } else {
+        SetCursor(nullptr);
     }
 }
 
@@ -192,7 +216,13 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     case WM_SETCURSOR:
         if (LOWORD(lParam) == HTCLIENT) {
-            SetCursor(nullptr);
+            // 只在游戏内模式隐藏系统指针（此时自己画准星）；
+            // 标题菜单、对话与面板没有准星，必须显示指针。
+            if (m_cursorVisible) {
+                SetCursor(LoadCursor(nullptr, IDC_ARROW));
+            } else {
+                SetCursor(nullptr);
+            }
             return TRUE;
         }
         break;

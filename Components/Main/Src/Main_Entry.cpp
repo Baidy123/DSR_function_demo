@@ -180,6 +180,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
     SetProcessDPIAware();
     LogInitialize();
+    // 启动计时：用来确认“窗口出现→首帧加载界面”的耗时（黑屏时间）。
+    Clock bootClock;
 
     const LaunchOptions options = ParseOptions();
     LogInfo("Ember of Free City (3D) starting (shot=%d, scene=%s, ui=%s)",
@@ -194,8 +196,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         std::min(WINDOW_HEIGHT, std::max(540, screenHeight - 120));
 
     Window window;
-    if (!window.Create(windowWidth, windowHeight, L"Ember of Free City",
-                       !options.screenshot)) {
+    // 先创建隐藏窗口：设备初始化与着色器编译都在窗口不可见时完成，
+    // 否则用户会先看到一块黑底窗口好几秒，本末倒置。
+    if (!window.Create(windowWidth, windowHeight, L"Ember of Free City", false)) {
         LogError("Failed to create window");
         LogShutdown();
         return 1;
@@ -203,6 +206,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 
     const std::string meshText = LoadMeshLibrary();
     const std::string materialText = LoadMaterialLibrary();
+    LogInfo("Assets loaded at %.0f ms", bootClock.TotalSeconds() * 1000.0);
 
     GameApp app;
     if (!app.Initialize(window.Handle(), window.ClientWidth(),
@@ -212,6 +216,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         LogShutdown();
         return 1;
     }
+    LogInfo("Device ready at %.0f ms", bootClock.TotalSeconds() * 1000.0);
 
     if (options.screenshot) {
         ApplyDebugView(app, options);
@@ -227,6 +232,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
             LogInfo("Screenshot saved: %s", options.screenshotPath.c_str());
         }
     } else {
+        // 初始化已完成：先显示窗口并立刻画出加载界面（进度 0%），
+        // 再进入主循环推进启动分帧，用户看到的第一帧就是加载动画。
+        window.Show();
+        window.SetCursorVisible(true);
+        app.Render();
+        app.Present(true);
+        LogInfo("Boot screen shown at %.0f ms",
+                bootClock.TotalSeconds() * 1000.0);
+
         Clock clock;
         bool running = true;
         while (running) {
@@ -234,6 +248,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
             if (!running || app.ShouldQuit()) {
                 break;
             }
+            // 游戏内模式自己画准星，因此隐藏系统指针；其余状态显示指针。
+            window.SetCursorVisible(app.WantsSystemCursor());
             if (window.ClientWidth() != 0 && window.ClientHeight() != 0) {
                 app.Resize(window.ClientWidth(), window.ClientHeight());
             }

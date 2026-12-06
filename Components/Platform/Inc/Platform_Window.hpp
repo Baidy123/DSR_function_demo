@@ -78,6 +78,23 @@ public:
      */
     void SetTitle(const wchar_t* title);
 
+    /**
+     * @brief 显示窗口（创建时传入 `visible=false` 时使用）。
+     *
+     * 启动流程会先隐藏窗口完成设备与着色器初始化，避免用户看到一块黑底窗口，
+     * 初始化完成后再调用本方法并把首帧直接画成加载界面。
+     */
+    void Show();
+
+    /**
+     * @brief 设置是否显示系统鼠标指针。
+     *
+     * 游戏内模式自己画准星，因此隐藏系统指针；标题菜单、对话与各种面板
+     * 没有准星，必须显示系统指针，否则玩家看不到鼠标位置。
+     * @param [IN] visible 是否显示。
+     */
+    void SetCursorVisible(bool visible);
+
 private:
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -91,6 +108,7 @@ private:
     bool m_running = true;
     bool m_minimized = false;
     bool m_fullscreen = false;
+    bool m_cursorVisible = false;   ///< 是否显示系统鼠标指针。
     RECT m_savedRect = {0, 0, 0, 0};
     LONG_PTR m_savedStyle = 0;
 };

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <thread>
 
 namespace fc {
 
@@ -70,6 +71,9 @@ bool GameApp::Initialize(HWND hwnd, int width, int height,
     // 界面与字体只用设备与文字渲染器，不含重活；提前初始化，
     // 这样加载界面从第一帧就能画出来。
     m_ui.Initialize(&m_device, &m_text, &m_renderer);
+    // 场景着色器要编译好几秒：立刻丢到后台线程，与本帧的加载界面绘制、
+    // 后续的网格解析/角色构建并行，真正阻塞的时间就只剩收尾那一刻。
+    m_device.StartScenePipelineCompile();
     m_rng.Seed(0x51EEDu);
     m_time = 0.0f;
     m_mode = GameMode::TITLE;
@@ -116,11 +120,16 @@ void GameApp::FinishBoot()
             m_characters.Build(m_meshes);
             break;
         case 2:
-            m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
-            break;
-        case 3:
             m_audio.Initialize();
             m_audio.SetMuted(m_muted);
+            break;
+        case 3:
+            // 场景管线（最重的一步）在 `Initialize` 里就已经开始后台编译，
+            // 这里等它完成再建 D3D 对象。无头模式下没有帧循环，直接自旋等待。
+            while (!m_device.TryFinishScenePipeline()) {
+                std::this_thread::yield();
+            }
+            m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
             break;
         case 4:
             m_renderer.BuildPortraits();
@@ -165,8 +174,12 @@ void GameApp::UpdateBoot(float dt)
     if (m_bootStepTimer < kStepMinTime) {
         return;
     }
-    m_bootStepTimer = 0.0f;
     const int step = m_bootStep;
+    // 第 3 步要等后台着色器编译：没编完就不推进步骤，加载界面继续跑。
+    if (step == 3 && !m_device.TryFinishScenePipeline()) {
+        return;
+    }
+    m_bootStepTimer = 0.0f;
     ++m_bootStep;
     switch (step) {
     case 0: {
@@ -179,11 +192,11 @@ void GameApp::UpdateBoot(float dt)
         m_characters.Build(m_meshes);
         break;
     case 2:
-        m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
-        break;
-    case 3:
         m_audio.Initialize();
         m_audio.SetMuted(m_muted);
+        break;
+    case 3:
+        m_renderer.Initialize(&m_device, &m_meshes, &m_characters);
         break;
     case 4:
         m_renderer.BuildPortraits();
@@ -212,8 +225,8 @@ void GameApp::RenderBoot()
                 m_device.UiTargetSize());
 
     static const char* kStepLabels[] = {
-        "解析文本网格资产…", "构建角色骨骼与网格…", "初始化 3D 渲染管线…",
-        "启动程序化音频…", "烘焙角色头像…", "载入旧城区场景…",
+        "解析文本网格资产…", "构建角色骨骼与网格…", "启动程序化音频…",
+        "编译着色器与 3D 管线…", "烘焙角色头像…", "载入旧城区场景…",
     };
     const int labelIndex = m_bootStep < BOOT_STEP_COUNT ? m_bootStep
                                                         : BOOT_STEP_COUNT - 1;
@@ -816,6 +829,12 @@ void GameApp::UpdatePlaying(float dt)
         m_player.slot = WeaponSlot::FISTS;
         m_player.aiming = false;
         m_player.meleeTimer = MELEE_SWING_TIME * 0.45f;
+    }
+    if (m_debugFacingSet) {
+        // 无头截图时锁定朝向，避免鼠标位置（默认在原点）把角色拽向一侧。
+        m_player.yaw = m_debugFacing;
+        m_player.aimYaw = m_debugFacing;
+        m_player.facing = m_debugFacing;
     }
 
     bool alerted = m_alarm;
@@ -1937,7 +1956,8 @@ void GameApp::FirePlayerWeapon()
     m_audio.PlaySfx(SfxId::SHOOT);
     TriggerShake(0.012f, 0.07f);
     WakeEnemies(16.0f);
-    SpawnSparks(bullet.position, Rgba(255, 210, 130));
+    SpawnMuzzleFlash(bullet.position, bullet.direction, false);
+    SpawnShellCasing(bullet.position, forward);
 }
 
 /**
@@ -2018,7 +2038,7 @@ void GameApp::FireEnemyWeapon(Enemy& enemy)
     m_bullets.push_back(bullet);
     enemy.muzzleTimer = 0.08f;
     m_audio.PlaySfx(SfxId::SHOOT);
-    SpawnSparks(muzzle, MAGENTA);
+    SpawnMuzzleFlash(muzzle, bullet.direction, true);
 }
 
 void GameApp::StartReload()
@@ -2163,6 +2183,73 @@ void GameApp::SpawnSparks(Vec3 position, Color color)
         particle.additive = true;
         m_particles.push_back(particle);
     }
+}
+
+void GameApp::SpawnMuzzleFlash(const Vec3& muzzle, const Vec3& direction,
+                               bool hostile)
+{
+    // 枪口焰：一团沿弹道方向拉长的高亮，再带几粒飞散的火星。
+    // 用加法混合的粒子代替原来那颗小球，开火时一眼能看出“打了一枪”。
+    const Vec3 dir = Normalize(direction);
+
+    Particle flash;
+    flash.position = muzzle + dir * 0.06f;
+    flash.velocity = dir * 5.0f;
+    flash.life = 0.07f;
+    flash.maxLife = 0.07f;
+    flash.size = 0.26f;
+    flash.color = hostile ? Rgba(255, 120, 150) : Rgba(255, 236, 180);
+    flash.additive = true;
+    m_particles.push_back(flash);
+
+    for (int i = 0; i < 5; ++i) {
+        Particle spark;
+        spark.position = muzzle;
+        const float spread = 0.55f;
+        spark.velocity = dir * m_rng.Float(2.0f, 5.5f) +
+                         Vec3(m_rng.Float(-spread, spread),
+                              m_rng.Float(-spread * 0.5f, spread),
+                              m_rng.Float(-spread, spread));
+        spark.life = m_rng.Float(0.08f, 0.20f);
+        spark.maxLife = spark.life;
+        spark.size = m_rng.Float(0.05f, 0.11f);
+        spark.color = hostile ? Rgba(255, 150, 170) : Rgba(255, 214, 120);
+        spark.additive = true;
+        m_particles.push_back(spark);
+    }
+
+    // 硝烟：速度很慢、寿命稍长的灰色小团，给火焰收尾。
+    // 尺寸要小：低模下大块灰盒子会读成“凭空出现一块板”。
+    for (int i = 0; i < 2; ++i) {
+        Particle smoke;
+        smoke.position = muzzle + dir * 0.12f;
+        smoke.velocity = dir * m_rng.Float(0.4f, 0.9f) +
+                         Vec3(0.0f, m_rng.Float(0.25f, 0.55f), 0.0f);
+        smoke.life = m_rng.Float(0.16f, 0.28f);
+        smoke.maxLife = smoke.life;
+        smoke.size = m_rng.Float(0.045f, 0.075f);
+        smoke.color = Rgba(132, 128, 124);
+        smoke.additive = false;
+        m_particles.push_back(smoke);
+    }
+}
+
+void GameApp::SpawnShellCasing(const Vec3& muzzle, const Vec3& forward)
+{
+    // 抛壳：沿角色右侧上方弹出，靠粒子自身的重力落回来。
+    // 用右向量（forward 绕 Y 转 90°）决定弹出方向，左右手都能读得对。
+    const Vec3 right(forward.z, 0.0f, -forward.x);
+    Particle casing;
+    casing.position = muzzle - forward * 0.12f + Vec3(0.0f, -0.02f, 0.0f);
+    casing.velocity = right * m_rng.Float(1.8f, 2.8f) +
+                      Vec3(0.0f, m_rng.Float(1.6f, 2.4f), 0.0f) +
+                      forward * m_rng.Float(-0.3f, 0.3f);
+    casing.life = 0.85f;
+    casing.maxLife = 0.85f;
+    casing.size = 0.035f;
+    casing.color = Rgba(196, 162, 84);
+    casing.additive = false;
+    m_particles.push_back(casing);
 }
 
 void GameApp::SpawnPickup(PickupType type, Vec3 position, int amount)
@@ -2369,6 +2456,16 @@ void GameApp::DebugSetQuestStage(int main, int side)
 void GameApp::DebugSetPlayerPosition(float x, float z)
 {
     m_player.position = Vec3(x, 0.0f, z);
+}
+
+void GameApp::DebugSetPlayerYaw(float yawDegrees)
+{
+    const float yaw = yawDegrees * PI / 180.0f;
+    m_player.yaw = yaw;
+    m_player.facing = yaw;
+    m_player.aimYaw = yaw;
+    m_debugFacing = yaw;
+    m_debugFacingSet = true;
 }
 
 void GameApp::DebugShowDialogue()

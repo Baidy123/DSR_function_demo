@@ -615,6 +615,17 @@ struct Pose {
     float thighR = 0.0f;
     float shinR = 0.0f;
     float footR = 0.0f;
+
+    /**
+     * @brief 武器相对前臂轴线的俯仰。
+     *
+     * 武器几何按“枪管沿 +Z”建模，而手臂静止时沿 -Y 垂下，两者差 90°。
+     * 如果不补这 90°，手臂一举起来枪口就跟着朝上（曾经的 bug）。
+     * 默认 π/2 让枪身成为前臂的延长线：垂手时枪口朝下、水平举臂时枪口朝前。
+     */
+    float weaponPitch = 1.5707963f;
+    /** @brief 武器在手腕局部空间的平移（把枪把握进掌心，而不是挂在腕下）。 */
+    Vec3 weaponOffset{0.0f, -0.015f, 0.085f};
 };
 
 Mat4 BoneRotation(const std::string& name, const Pose& pose)
@@ -648,6 +659,11 @@ Mat4 BoneRotation(const std::string& name, const Pose& pose)
     if (name == "handR") {
         return Mat4::RotationZ(pose.handRRoll) *
                Mat4::RotationX(pose.handR);
+    }
+    if (name == "weaponR") {
+        // 先绕手腕把枪管从前臂轴线对齐，再平移到掌心。
+        return Mat4::RotationX(pose.weaponPitch) *
+               Mat4::Translation(pose.weaponOffset);
     }
     if (name == "thighL") {
         return Mat4::RotationX(pose.thighL);
@@ -795,21 +811,25 @@ Pose MakePose(const CharacterAnim& anim)
 
     if (anim.aiming && anim.weapon != WeaponKind::NONE) {
         const bool rifle = anim.weapon == WeaponKind::RIFLE;
-        // 右手主握，左手托握：左臂横过胸前靠近右手。
-        pose.armR = -1.30f + anim.aimPitch * 0.24f - anim.recoil * 0.26f;
-        pose.foreR = (rifle ? -0.45f : -0.30f) + anim.recoil * 0.14f;
-        pose.armOutR = 0.14f;
-        pose.handR = -0.12f;
-        pose.armL = -1.14f + anim.aimPitch * 0.16f;
-        pose.foreL = rifle ? -1.20f : -1.34f;
-        pose.armOutL = rifle ? 0.86f : 0.68f;
-        pose.handL = -0.06f;
-        pose.torsoPitch = 0.03f - anim.recoil * 0.09f;
-        pose.torsoYaw = anim.aimOffset * 0.55f;
-        pose.headYaw = anim.aimOffset * 0.45f;
-        pose.headPitch = -anim.aimPitch * 0.16f;
+        // 双手持枪：右手主握并抬起，左臂横过胸前托住枪身。
+        // 手臂总俯仰加上 weaponPitch 后，枪身是水平的，指向准星方向。
+        pose.armR = -1.02f - anim.recoil * 0.26f;
+        pose.foreR = (rifle ? -0.50f : -0.58f) + anim.recoil * 0.18f;
+        pose.armOutR = 0.06f;
+        pose.handR = -0.05f;
+        pose.armL = -0.86f + anim.aimPitch * 0.12f;
+        pose.foreL = rifle ? -1.46f : -1.58f;
+        pose.armOutL = rifle ? 0.68f : 0.58f;
+        pose.handL = -0.22f;
+        pose.torsoPitch = 0.05f - anim.recoil * 0.10f;
+        pose.torsoYaw = anim.aimOffset * 0.58f;
+        pose.headYaw = anim.aimOffset * 0.46f;
+        pose.headPitch = -anim.aimPitch * 0.16f - 0.04f;
         pose.hipRoll *= 0.4f;
         pose.torsoRoll *= 0.4f;
+        // 准星向上时枪口跟着抬，但幅度收一半：全抬会让枪口离准星太远。
+        pose.weaponPitch = -(pose.armR + pose.foreR + pose.handR) -
+                           anim.aimPitch * 0.55f;
 
         if (anim.reloadProgress >= 0.0f) {
             // 换弹：右手压枪下移，左手到腰间取弹匣再送回。
@@ -817,28 +837,56 @@ Pose MakePose(const CharacterAnim& anim)
             const float dip = std::sin(p * PI);
             const float reach = Smooth01(Segment(p, 0.05f, 0.42f)) *
                                 (1.0f - Smooth01(Segment(p, 0.62f, 0.95f)));
-            pose.armR = -1.30f + dip * 0.42f;
-            pose.foreR = -0.30f - dip * 0.30f;
+            pose.armR = -1.22f + dip * 0.45f;
+            pose.foreR = -0.24f - dip * 0.35f;
             pose.handRRoll = dip * 0.55f;
-            pose.armL = -1.14f + reach * 0.55f + dip * 0.25f;
-            pose.foreL = -1.34f + reach * 0.10f;
-            pose.armOutL = 0.68f - reach * 0.42f;
-            pose.torsoPitch = 0.03f + dip * 0.12f;
-            pose.headPitch = 0.12f + dip * 0.22f;
+            pose.armL = -0.96f + reach * 0.55f + dip * 0.25f;
+            pose.foreL = -1.42f + reach * 0.20f;
+            pose.armOutL = 0.52f - reach * 0.34f;
+            pose.torsoPitch = 0.05f + dip * 0.12f;
+            pose.headPitch = 0.06f + dip * 0.24f;
             pose.hipRoll *= 0.7f;
+            // 压枪换弹时枪口朝斜下，不要跟着手腕翻到天上。
+            pose.weaponPitch = -(pose.armR + pose.foreR + pose.handR) +
+                               dip * 0.35f;
         }
         return pose;
     }
 
-    if (anim.weapon != WeaponKind::NONE && !anim.aiming && amp < 0.2f) {
-        // 待机持枪：枪口朝下，手臂自然垂落，不再平举。
-        pose.armR = -0.22f;
-        pose.foreR = -0.55f;
-        pose.armOutR = 0.16f;
-        pose.handR = 0.18f;
-        pose.handRRoll = 0.25f;
-        pose.armL = -0.10f;
-        pose.foreL = -0.30f;
+    // ---- 持枪的非瞄准姿态：奔跑 / 走路 / 站立 ----
+    // 三者的共同点是“枪身俯仰由姿态显式给出”，而不是沿用走路摆臂，
+    // 否则手臂一抬枪口就翻向天空。
+    if (anim.weapon != WeaponKind::NONE && !anim.aiming) {
+        float tiltDown = 0.30f;   // 枪口相对水平线向下倾斜的角度
+        if (run && amp > 0.3f) {
+            // 奔跑：枪压低在体侧，左臂照常摆动。
+            pose.armR = -0.62f;
+            pose.foreR = -1.02f;
+            pose.armOutR = 0.22f;
+            pose.handR = 0.02f;
+            pose.handRRoll = 0.12f;
+            pose.torsoPitch += 0.05f;
+            tiltDown = 0.42f;
+        } else if (amp >= 0.2f) {
+            // 走路：右臂摆幅减半，枪口保持斜向下。
+            pose.armR = pose.armR * 0.45f - 0.34f;
+            pose.foreR = -0.82f;
+            pose.armOutR = 0.18f;
+            pose.handR = 0.04f;
+            tiltDown = 0.36f;
+        } else {
+            // 待机：手臂自然垂落，枪口朝前下方。
+            pose.armR = -0.22f;
+            pose.foreR = -0.55f;
+            pose.armOutR = 0.16f;
+            pose.handR = 0.18f;
+            pose.handRRoll = 0.25f;
+            pose.armL = -0.10f;
+            pose.foreL = -0.30f;
+            tiltDown = 0.30f;
+        }
+        pose.weaponPitch =
+            -(pose.armR + pose.foreR + pose.handR) + tiltDown;
     }
 
     if (anim.deathLean > 0.0f) {

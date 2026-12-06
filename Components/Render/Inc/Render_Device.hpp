@@ -12,8 +12,10 @@
 #endif
 #include <d3d11.h>
 
+#include <atomic>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace fc {
@@ -89,6 +91,36 @@ public:
      * @brief 释放全部资源。
      */
     void Shutdown();
+
+    /**
+     * @brief 编译场景着色器并创建其管线状态（阻塞版）。
+     *
+     * 场景着色器是整个项目里最重的一份（图案/材质/光照全在一个 PS 里），
+     * 运行期编译需要几秒。因此 `Initialize` 只建精灵与后处理管线，
+     * 让加载界面能立刻画出来，再把这份重活放到启动分帧里做。
+     * @return 成功返回 true。
+     */
+    bool BuildScenePipeline();
+
+    /**
+     * @brief 在后台线程开始编译场景着色器。
+     *
+     * 编译要几秒，放在主线程会把加载进度条卡住；这里先起一个线程编译，
+     * 主线程继续每帧画加载界面，之后再调 `TryFinishScenePipeline` 收尾。
+     */
+    void StartScenePipelineCompile();
+
+    /**
+     * @brief 尝试收尾场景管线。
+     * @return 管线已就绪（含本次完成）返回 true；仍在编译返回 false。
+     */
+    bool TryFinishScenePipeline();
+
+    /** @brief 首台是否已开始编译但还没收尾。 */
+    bool ScenePipelinePending() const { return m_sceneCompileStarted; }
+
+    /** @brief 场景管线是否已就绪。 */
+    bool ScenePipelineReady() const { return m_sceneReady; }
 
     /**
      * @brief 调整交换链尺寸。
@@ -344,6 +376,12 @@ private:
     ComPtr<ID3D11Buffer> m_materialCB;
     MaterialTable m_materials = DefaultMaterialTable();
     bool m_materialDirty = true;
+    bool m_sceneReady = false;   ///< 场景着色器是否已编译完成。
+    bool m_sceneCompileStarted = false;   ///< 后台编译已启动。
+    std::thread m_sceneCompileThread;     ///< 后台编译线程。
+    ComPtr<ID3DBlob> m_sceneVSBlob;       ///< 编译结果：顶点着色器字节码。
+    ComPtr<ID3DBlob> m_scenePSBlob;       ///< 编译结果：像素着色器字节码。
+    std::atomic<int> m_sceneCompileResult{0}; ///< 0 编译中 / 1 成功 / -1 失败。
 
     ComPtr<ID3D11VertexShader> m_postVS;
     ComPtr<ID3D11PixelShader> m_postPS;

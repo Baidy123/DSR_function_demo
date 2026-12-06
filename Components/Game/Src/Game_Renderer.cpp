@@ -470,6 +470,19 @@ void GameRenderer::DrawScene(const SceneDef& scene, const Player& player,
                           Mat4::Translation(enemy.position);
         const Color tint = enemy.dead ? Color(0.6f, 0.55f, 0.55f, 1.0f) : WHITE;
         m_characters->Draw(*m_device, *mesh, base, anim, tint);
+
+        // 敌人开火时的枪口闪光：没有它就看不出敌人什么时候开的枪。
+        if (enemy.muzzleTimer > 0.0f && !enemy.dead) {
+            const Vec3 dir(std::sin(enemy.yaw), 0.0f, std::cos(enemy.yaw));
+            const Vec3 muzzle = enemy.position + Vec3(0.0f, 1.18f, 0.0f) +
+                                dir * 0.55f;
+            const float size = 0.08f + 0.10f * enemy.muzzleTimer / 0.08f;
+            m_device->DrawMesh(*m_sphere,
+                               Mat4::Scale(Vec3(size, size, size)) *
+                                   Mat4::Translation(muzzle),
+                               Color(1.0f, 0.55f, 0.62f, 1.0f),
+                               Color(0.95f, 0.28f, 0.34f, 1.0f));
+        }
     }
 
     // 玩家
@@ -505,12 +518,14 @@ void GameRenderer::DrawScene(const SceneDef& scene, const Player& player,
             m_characters->Draw(*m_device, *mesh, base, anim, WHITE);
         }
         if (player.recoil > 0.02f) {
+            // 枪口闪光：尺寸随后坐力衰减，与粒子的枪口焰叠在一起。
             const Vec3 muzzle = MuzzlePosition(player);
+            const float size = 0.10f + 0.16f * player.recoil;
             m_device->DrawMesh(*m_sphere,
-                               Mat4::Scale(Vec3(0.16f, 0.16f, 0.16f)) *
+                               Mat4::Scale(Vec3(size, size, size)) *
                                    Mat4::Translation(muzzle),
-                               Color(1.0f, 0.85f, 0.5f, 1.0f),
-                               Color(0.9f, 0.6f, 0.2f, 1.0f));
+                               Color(1.0f, 0.88f, 0.55f, 1.0f),
+                               Color(0.95f, 0.62f, 0.22f, 1.0f));
         }
     }
 

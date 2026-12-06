@@ -79,6 +79,9 @@ struct Options {
     bool hasPlayer = false;
     float playerX = 0.0f;
     float playerZ = 0.0f;
+    bool hasYaw = false;
+    float playerYaw = 0.0f;
+    bool fire = false;
 };
 
 bool ParseInt(const char* text, int& value)
@@ -116,6 +119,11 @@ Options ParseOptions(int argc, char** argv)
             options.playerX = static_cast<float>(std::atof(argv[++i]));
             options.playerZ = static_cast<float>(std::atof(argv[++i]));
             options.hasPlayer = true;
+        } else if (arg == "--yaw" && i + 1 < argc) {
+            options.playerYaw = static_cast<float>(std::atof(argv[++i]));
+            options.hasYaw = true;
+        } else if (arg == "--fire") {
+            options.fire = true;
         } else if (arg == "--frames" && i + 1 < argc) {
             ParseInt(argv[++i], options.frames);
         } else if (arg == "--choice" && i + 1 < argc) {
@@ -761,6 +769,16 @@ int main(int argc, char** argv)
     ApplyView(app, options);
     if (options.hasPlayer) {
         app.DebugSetPlayerPosition(options.playerX, options.playerZ);
+    }
+    if (options.hasYaw) {
+        app.DebugSetPlayerYaw(options.playerYaw);
+    }
+    if (options.fire) {
+        // 先走两帧让瞄准状态生效，再开一枪：用来截枪口火焰与抛壳。
+        for (int frame = 0; frame < 2; ++frame) {
+            app.Update(1.0f / 60.0f);
+        }
+        app.DebugFireWeapon();
     }
     if (options.stage >= 0) {
         app.DebugSetQuestStage(options.stage, 0);

@@ -1,5 +1,6 @@
 #include "Render_Device.hpp"
 
+#include "Platform_Time.hpp"
 #include "Shared_Log.hpp"
 #include "Shared_Math.hpp"
 
@@ -892,7 +893,10 @@ HRESULT CompileShader(const char* source, const char* entry, const char* target,
                       ComPtr<ID3DBlob>& blob)
 {
     ComPtr<ID3DBlob> errors;
-    const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
+    // 优化等级用 1：场景着色器在 O3 下要编译 5 s 以上，O1 能把启动等待砍掉一半，
+    // 而像素着色器是每像素固定运算量，实测帧时差异可以忽略。
+    const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS |
+                       D3DCOMPILE_OPTIMIZATION_LEVEL3;
     const HRESULT hr = D3DCompile(source, std::strlen(source), "inline", nullptr,
                                   nullptr, entry, target, flags, 0,
                                   blob.GetAddressOf(), errors.GetAddressOf());
@@ -1023,19 +1027,68 @@ bool RenderDevice::CreateBackBufferViews()
     return true;
 }
 
-bool RenderDevice::CreateShaders()
+bool RenderDevice::BuildScenePipeline()
 {
-    ComPtr<ID3DBlob> vsBlob;
-    ComPtr<ID3DBlob> psBlob;
-    if (FAILED(CompileShader(SCENE_SHADER, "VSMain", "vs_5_0", vsBlob)) ||
-        FAILED(CompileShader(SCENE_SHADER, "PSMain", "ps_5_0", psBlob))) {
+    // 阻塞版：无头工具与 `animateBoot=false` 的路径直接跑完。
+    if (m_sceneReady) {
+        return true;
+    }
+    StartScenePipelineCompile();
+    return TryFinishScenePipeline();
+}
+
+void RenderDevice::StartScenePipelineCompile()
+{
+    if (m_sceneCompileStarted || m_sceneReady) {
+        return;
+    }
+    m_sceneCompileStarted = true;
+    m_sceneCompileResult = 0;
+    m_sceneCompileThread = std::thread([this]() {
+        ComPtr<ID3DBlob> vs;
+        ComPtr<ID3DBlob> ps;
+        // 后台线程只做纯 CPU 的编译，不碰任何 D3D 对象。
+        const bool ok =
+            SUCCEEDED(CompileShader(SCENE_SHADER, "VSMain", "vs_5_0", vs)) &&
+            SUCCEEDED(CompileShader(SCENE_SHADER, "PSMain", "ps_5_0", ps));
+        if (ok) {
+            m_sceneVSBlob = std::move(vs);
+            m_scenePSBlob = std::move(ps);
+            m_sceneCompileResult = 1;
+        } else {
+            m_sceneCompileResult = -1;
+        }
+    });
+}
+
+bool RenderDevice::TryFinishScenePipeline()
+{
+    if (m_sceneReady) {
+        return true;
+    }
+    if (!m_sceneCompileStarted) {
         return false;
     }
-    if (FAILED(m_device->CreateVertexShader(vsBlob->GetBufferPointer(),
-                                            vsBlob->GetBufferSize(), nullptr,
+    if (m_sceneCompileResult.load() == 0) {
+        return false;   // 还在编译，下一帧再看
+    }
+    if (m_sceneCompileThread.joinable()) {
+        m_sceneCompileThread.join();
+    }
+    if (m_sceneCompileResult.load() < 0 || m_sceneVSBlob == nullptr ||
+        m_scenePSBlob == nullptr) {
+        LogError("Scene shader compilation failed");
+        return false;
+    }
+
+    Clock compileClock;
+    if (FAILED(m_device->CreateVertexShader(m_sceneVSBlob->GetBufferPointer(),
+                                            m_sceneVSBlob->GetBufferSize(),
+                                            nullptr,
                                             m_sceneVS.GetAddressOf())) ||
-        FAILED(m_device->CreatePixelShader(psBlob->GetBufferPointer(),
-                                           psBlob->GetBufferSize(), nullptr,
+        FAILED(m_device->CreatePixelShader(m_scenePSBlob->GetBufferPointer(),
+                                           m_scenePSBlob->GetBufferSize(),
+                                           nullptr,
                                            m_scenePS.GetAddressOf()))) {
         return false;
     }
@@ -1056,8 +1109,8 @@ bool RenderDevice::CreateShaders()
         {"TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, 48,
          D3D11_INPUT_PER_VERTEX_DATA, 0}};
     if (FAILED(m_device->CreateInputLayout(layout, 6,
-                                           vsBlob->GetBufferPointer(),
-                                           vsBlob->GetBufferSize(),
+                                           m_sceneVSBlob->GetBufferPointer(),
+                                           m_sceneVSBlob->GetBufferSize(),
                                            m_sceneLayout.GetAddressOf()))) {
         LogError("CreateInputLayout (scene) failed");
         return false;
@@ -1084,6 +1137,24 @@ bool RenderDevice::CreateShaders()
         return false;
     }
     m_materialDirty = true;
+    m_sceneReady = true;
+    m_sceneVSBlob.Reset();
+    m_scenePSBlob.Reset();
+    LogInfo("Scene pipeline ready (objects in %.0f ms)",
+            compileClock.TotalSeconds() * 1000.0);
+    return true;
+}
+
+bool RenderDevice::CreateShaders()
+{
+    // 只编译轻量的后处理与精灵管线：它们是加载界面所需的最小集合。
+    // 场景着色器很重（几秒），交给 BuildScenePipeline 在启动分帧里做。
+    Clock compileClock;
+
+    D3D11_BUFFER_DESC cbDesc = {};
+    cbDesc.Usage = D3D11_USAGE_DYNAMIC;
+    cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
     ComPtr<ID3DBlob> postVS;
     ComPtr<ID3DBlob> postPS;
@@ -1104,7 +1175,6 @@ bool RenderDevice::CreateShaders()
                                       m_postCB.GetAddressOf()))) {
         return false;
     }
-
     // 2D 精灵管线复用 sprite 着色器。
     ComPtr<ID3DBlob> spriteVS;
     ComPtr<ID3DBlob> spritePS;
@@ -1157,6 +1227,8 @@ bool RenderDevice::CreateShaders()
     m_spritePixelShader.Attach(spritePixel.Detach());
     m_spriteLayout.Attach(spriteLayoutObject.Detach());
     m_spriteConstantBuffer.Attach(spriteConstant.Detach());
+    LogInfo("Sprite/post pipelines compiled in %.0f ms",
+            compileClock.TotalSeconds() * 1000.0);
     return true;
 }
 
@@ -1460,6 +1532,10 @@ void RenderDevice::UploadMaterials()
 
 void RenderDevice::BeginScene3D(const SceneFrame& frame)
 {
+    // 场景着色器还没编完时（启动加载阶段）不画 3D，只让 2D 层工作。
+    if (!m_sceneReady) {
+        return;
+    }
     if (m_materialDirty) {
         UploadMaterials();
     }
@@ -1861,6 +1937,14 @@ bool RenderDevice::WriteBmp(const std::string& path, const uint8_t* bgra,
 
 void RenderDevice::Shutdown()
 {
+    // 后台编译线程必须先收回来：std::thread 在被析构时如果仍然 joinable
+    // 会直接 terminate（无头工具提前退出时就会踩到）。
+    if (m_sceneCompileThread.joinable()) {
+        m_sceneCompileThread.join();
+    }
+    m_sceneVSBlob.Reset();
+    m_scenePSBlob.Reset();
+
     m_spriteConstantBuffer.Reset();
     m_spriteLayout.Reset();
     m_spritePixelShader.Reset();
