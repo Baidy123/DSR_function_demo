@@ -227,16 +227,22 @@ void GameUI::DrawHUD(const Player& player, const Inventory& inventory,
     }
 
     // ---- 右上：信用点 ----
+    // 面板尺寸由内容决定，内容水平/垂直居中：不会出现图标贴左、数字压边框。
     const std::string money = std::to_string(inventory.money);
-    const int moneyWidth = TextWidth(money, 11, 200);
-    Panel(RectF(474.0f - 30.0f - static_cast<float>(moneyWidth), 6.0f,
-                24.0f + static_cast<float>(moneyWidth), 19.0f),
-          Color(0.02f, 0.04f, 0.055f, 0.62f),
+    constexpr float kTagPadX = 7.0f;
+    constexpr float kTagPadY = 4.0f;
+    constexpr float kIconSize = 12.0f;
+    const int moneyTextHeight = TextHeight(money, 11, 200);
+    const float moneyWidth =
+        TagContentWidth(kIconSize, money, 11) + kTagPadX * 2.0f;
+    const float moneyHeight =
+        std::max(kIconSize, static_cast<float>(moneyTextHeight)) +
+        kTagPadY * 2.0f;
+    const RectF moneyPanel(474.0f - moneyWidth, 6.0f, moneyWidth, moneyHeight);
+    Panel(moneyPanel, Color(0.02f, 0.04f, 0.055f, 0.62f),
           Color(CYAN.r, CYAN.g, CYAN.b, 0.42f));
-    DrawIcon(4, 474.0f - 24.0f - static_cast<float>(moneyWidth), 10.0f, 12.0f,
-             Rgba(240, 205, 120));
-    Text(money, 474.0f - 8.0f - static_cast<float>(moneyWidth), 9.0f, 11, 200,
-         Rgba(240, 205, 120));
+    DrawTag(moneyPanel, 4, money, 11, Rgba(240, 205, 120),
+            Rgba(240, 205, 120));
 
     // ---- 敌人血条（只在视野内、且已受伤/警戒时出现）----
     for (const Enemy& enemy : enemies) {
@@ -292,27 +298,36 @@ void GameUI::DrawHUD(const Player& player, const Inventory& inventory,
          hpBarX, cardY + 21.0f, 8, 120, DIM);
 
     // ---- 左下（右）：弹药与医疗包 ----
-    Panel(RectF(162.0f, cardY, 92.0f, 32.0f),
-          Color(0.02f, 0.04f, 0.055f, 0.70f),
+    // 两行各自按内容量宽，面板取较宽那一行，两行都在面板内居中。
+    const std::string ammoText = std::to_string(inventory.ammoMag) + " / " +
+                                 std::to_string(inventory.ammoReserve);
+    const std::string medkitText = "×" + std::to_string(inventory.medkits);
+    const float ammoRowWidth = TagContentWidth(kIconSize, ammoText, 10);
+    const float medkitRowWidth = TagContentWidth(kIconSize, medkitText, 10);
+    const float slotWidth = std::max(ammoRowWidth, medkitRowWidth) +
+                            kTagPadX * 2.0f;
+    const RectF slotPanel(162.0f, cardY, slotWidth, 32.0f);
+    Panel(slotPanel, Color(0.02f, 0.04f, 0.055f, 0.70f),
           Color(CYAN.r, CYAN.g, CYAN.b, 0.42f));
-    DrawIcon(0, 166.0f, cardY + 3.0f, 12.0f, Rgba(230, 190, 100));
-    Text(std::to_string(inventory.ammoMag) + " / " +
-             std::to_string(inventory.ammoReserve),
-         182.0f, cardY + 3.0f, 10, 70, BONE);
-    DrawIcon(1, 166.0f, cardY + 18.0f, 12.0f, Rgba(230, 235, 220));
-    Text("×" + std::to_string(inventory.medkits), 182.0f, cardY + 18.0f, 10, 70,
-         BONE);
+    DrawTag(RectF(slotPanel.x, cardY + 2.0f, slotWidth, 14.0f), 0, ammoText, 10,
+            Rgba(230, 190, 100), BONE);
+    DrawTag(RectF(slotPanel.x, cardY + 16.0f, slotWidth, 14.0f), 1,
+            medkitText, 10, Rgba(230, 235, 220), BONE);
 
     // ---- 右下：武器槽 ----
     const bool armed = player.slot == WeaponSlot::PISTOL;
-    Panel(RectF(386.0f, cardY + 8.0f, 88.0f, 24.0f),
+    const std::string weaponText = armed ? "手枪" : "空手";
+    const float weaponWidth =
+        TagContentWidth(kIconSize, weaponText, 10) + kTagPadX * 2.0f;
+    const RectF weaponPanel(474.0f - weaponWidth, cardY + 8.0f, weaponWidth,
+                            24.0f);
+    Panel(weaponPanel,
           Color(0.02f, 0.04f, 0.055f, 0.70f),
           armed ? Color(CYAN.r, CYAN.g, CYAN.b, 0.55f)
                 : Color(0.42f, 0.46f, 0.50f, 0.35f));
-    DrawIcon(0, 392.0f, cardY + 12.0f, 12.0f,
-             armed ? Rgba(230, 190, 100) : Rgba(120, 130, 140));
-    Text(armed ? "手枪" : "空手", 408.0f, cardY + 12.0f, 10, 60,
-         armed ? BONE : DIM);
+    DrawTag(weaponPanel, 0, weaponText, 10,
+            armed ? Rgba(230, 190, 100) : Rgba(120, 130, 140),
+            armed ? BONE : DIM);
 
     // ---- 状态提示（单行，放在卡片上方）----
     std::string status;
@@ -462,10 +477,14 @@ void GameUI::DrawShop(const Inventory& inventory, const ShopState& shop,
     DrawPortrait("PORTRAIT_MERCHANT", 28.0f, 22.0f, 56.0f, renderer);
     Text("东子", 94.0f, 26.0f, 14, 120, Rgba(230, 200, 90));
     Text("地下商人 · 旧城区", 94.0f, 46.0f, 9, 200, DIM);
-    DrawIcon(4, 350.0f, 26.0f, 14.0f, Rgba(240, 205, 120));
-    Text(std::to_string(inventory.money), 368.0f, 25.0f, 12, 90,
-         Rgba(240, 205, 120));
-    Text("信用点", 368.0f, 41.0f, 9, 90, DIM);
+    // 余额：图标与数字作为一个整体居中，标签在正下方居中。
+    const std::string shopMoney = std::to_string(inventory.money);
+    const float shopMoneyWidth = TagContentWidth(12.0f, shopMoney, 12);
+    const float shopMoneyX = 434.0f - shopMoneyWidth;
+    DrawTag(RectF(shopMoneyX, 22.0f, shopMoneyWidth, 16.0f), 4, shopMoney, 12,
+            Rgba(240, 205, 120), Rgba(240, 205, 120));
+    TextCentered("信用点", shopMoneyX + shopMoneyWidth * 0.5f, 40.0f, 9, 90,
+                 DIM);
     if (shop.browseOnly) {
         Text("首次交易：仅可浏览", 300.0f, 58.0f, 9, 160, AMBER);
     }
@@ -725,11 +744,52 @@ void GameUI::DrawCrosshair(Vec2 mouse, bool highlight)
     const Color color = highlight ? AMBER : Rgba(127, 216, 207, 220);
     SpriteBatch& batch = m_device->Batch();
     const Texture& white = m_device->White();
-    batch.DrawTexture(white, mouse.x - 6.0f, mouse.y, 4.0f, 1.0f, color);
-    batch.DrawTexture(white, mouse.x + 3.0f, mouse.y, 4.0f, 1.0f, color);
-    batch.DrawTexture(white, mouse.x, mouse.y - 6.0f, 1.0f, 4.0f, color);
-    batch.DrawTexture(white, mouse.x, mouse.y + 3.0f, 1.0f, 4.0f, color);
-    batch.DrawTexture(white, mouse.x - 1.0f, mouse.y - 1.0f, 2.0f, 2.0f, color);
+
+    // 全部用整数像素格描述，对称中心是“中心格” [px,px+1)×[py,py+1)。
+    // 中心格 + 上下左右各留 2 格空隙 + 4 格长的臂：
+    //   左臂 [px-6,px-2)、右臂 [px+3,px+7)、上臂 [py-6,py-2)、下臂 [py+3,py+7)
+    // 关于中心格严格镜像；整数坐标在任意整数倍缩放（1x/2x/3x）下都不会
+    // 出现半像素错位，避免再次出现“中间的点歪了”的观感。
+    const float px = std::floor(mouse.x);
+    const float py = std::floor(mouse.y);
+    constexpr float kArmLength = 4.0f;
+    constexpr float kArmGap = 2.0f;
+    constexpr float kThickness = 1.0f;
+    batch.DrawTexture(white, px - kArmGap - kArmLength, py, kArmLength,
+                      kThickness, color);
+    batch.DrawTexture(white, px + kThickness + kArmGap, py, kArmLength,
+                      kThickness, color);
+    batch.DrawTexture(white, px, py - kArmGap - kArmLength, kThickness,
+                      kArmLength, color);
+    batch.DrawTexture(white, px, py + kThickness + kArmGap, kThickness,
+                      kArmLength, color);
+    batch.DrawTexture(white, px, py, kThickness, kThickness, color);
+}
+
+float GameUI::TagContentWidth(float iconSize, const std::string& text, int px)
+{
+    constexpr float kGap = 4.0f;
+    return iconSize + kGap + static_cast<float>(TextWidth(text, px, 400));
+}
+
+void GameUI::DrawTag(const RectF& rect, int icon, const std::string& text,
+                     int px, Color iconColor, Color textColor)
+{
+    constexpr float kGap = 4.0f;
+    constexpr float kIconSize = 12.0f;
+    const int textWidth = TextWidth(text, px, 400);
+    const int textHeight = TextHeight(text, px, 400);
+    const float contentWidth =
+        kIconSize + kGap + static_cast<float>(textWidth);
+    const float contentHeight =
+        std::max(kIconSize, static_cast<float>(textHeight));
+    const float x = rect.x + (rect.w - contentWidth) * 0.5f;
+    const float y = rect.y + (rect.h - contentHeight) * 0.5f;
+    DrawIcon(icon, x, y + (contentHeight - kIconSize) * 0.5f, kIconSize,
+             iconColor);
+    Text(text, x + kIconSize + kGap,
+         y + (contentHeight - static_cast<float>(textHeight)) * 0.5f, px, 400,
+         textColor);
 }
 
 void GameUI::DrawLocationCard(const std::string& name, float alpha)
@@ -762,19 +822,51 @@ void GameUI::DrawRain(const std::vector<RainDrop>& drops)
 }
 
 void GameUI::DrawObjectiveMarker(Vec2 screen, float time,
-                                 const std::string& label)
+                                 const std::string& label, Vec2 edgeDir)
 {
     const float bob = std::sin(time * 2.6f) * 2.0f;
     SpriteBatch& batch = m_device->Batch();
     const Texture& white = m_device->White();
     const Color color = Color(AMBER.r, AMBER.g, AMBER.b,
                               0.65f + 0.35f * std::sin(time * 3.0f));
-    batch.DrawTexture(white, screen.x - 4.0f, screen.y - 12.0f + bob, 8.0f,
-                      1.0f, color);
-    batch.DrawTexture(white, screen.x - 3.0f, screen.y - 11.0f + bob, 1.0f,
-                      7.0f, color);
-    batch.DrawTexture(white, screen.x + 2.0f, screen.y - 11.0f + bob, 1.0f,
-                      7.0f, color);
+
+    // 所有图形用整数像素格，避免在 3× 缩放上出现半像素抖动。
+    const float px = std::floor(screen.x);
+    const float py = std::floor(screen.y) + bob;
+
+    const bool offScreen =
+        std::fabs(edgeDir.x) > 0.001f || std::fabs(edgeDir.y) > 0.001f;
+    if (offScreen) {
+        // 目标在画面外：按主导轴画一个朝外的实心三角，一眼看出往哪走。
+        constexpr int kLength = 10;   // 箭头长度
+        constexpr int kHalfBase = 7;  // 底边半宽
+        const bool horizontal =
+            std::fabs(edgeDir.x) >= std::fabs(edgeDir.y);
+        const float sign = horizontal
+                               ? (edgeDir.x >= 0.0f ? 1.0f : -1.0f)
+                               : (edgeDir.y >= 0.0f ? 1.0f : -1.0f);
+        for (int step = 0; step < kLength; ++step) {
+            // 尖端在 step = kLength-1（朝外），底边在 step = 0。
+            const float taper = 1.0f -
+                                (static_cast<float>(step) + 1.0f) / kLength;
+            const float thickness =
+                std::max(2.0f, 2.0f * kHalfBase * taper);
+            const float along = sign * static_cast<float>(step);
+            if (horizontal) {
+                batch.DrawTexture(white, px + along, py - thickness * 0.5f,
+                                  1.0f, thickness, color);
+            } else {
+                batch.DrawTexture(white, px - thickness * 0.5f, py + along,
+                                  thickness, 1.0f, color);
+            }
+        }
+        return;
+    }
+
+    // 目标在画面内：8×8 的开口尖帽（chevron），中心对准目标点上方。
+    batch.DrawTexture(white, px - 4.0f, py - 12.0f, 8.0f, 1.0f, color);
+    batch.DrawTexture(white, px - 3.0f, py - 11.0f, 1.0f, 7.0f, color);
+    batch.DrawTexture(white, px + 2.0f, py - 11.0f, 1.0f, 7.0f, color);
     if (!label.empty()) {
         const int width = TextWidth(label, 9, 200);
         Text(label, screen.x - static_cast<float>(width) * 0.5f,

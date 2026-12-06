@@ -97,8 +97,15 @@ public:
     /** @brief 绘制雨幕（屏幕空间）。 */
     void DrawRain(const std::vector<RainDrop>& drops);
 
-    /** @brief 绘制交互目标标记。 */
-    void DrawObjectiveMarker(Vec2 screen, float time, const std::string& label);
+    /**
+     * @brief 绘制目标标记。
+     * @param [IN] screen UI 逻辑坐标。
+     * @param [IN] time 累计时间（呼吸与闪烁）。
+     * @param [IN] label 可选文字（目标名）。
+     * @param [IN] edgeDir 非零表示目标在画面外：下标方向画箭头；零向量画尖帽。
+     */
+    void DrawObjectiveMarker(Vec2 screen, float time, const std::string& label,
+                             Vec2 edgeDir = Vec2());
 
     /** @brief 绘制受击红闪与暗角（后处理之外的低频叠加）。 */
     void DrawDamageOverlay(float damage, float lowHealth);
@@ -115,6 +122,30 @@ private:
     void DrawIcon(int type, float x, float y, float size, Color color);
     void DrawPortrait(const std::string& portrait, float x, float y, float size,
                       const GameRenderer& renderer);
+
+    /**
+     * @brief 量出「图标 + 文本」标签的宽度（不含内边距）。
+     * @param [IN] iconSize 图标尺寸。
+     * @param [IN] text 文本。
+     * @param [IN] px 文本像素高度。
+     * @return 内容宽度。
+     */
+    float TagContentWidth(float iconSize, const std::string& text, int px);
+
+    /**
+     * @brief 在矩形内水平、垂直居中绘制「图标 + 文本」。
+     *
+     * HUD 上的小面板必须用这个函数画内容：面板尺寸按内容算出后，
+     * 内容居中，才不会出现「图标贴左、数字贴右」或数字压到边框的情况。
+     * @param [IN] rect 面板矩形。
+     * @param [IN] icon 图标类型（见 `DrawIcon`）。
+     * @param [IN] text 文本。
+     * @param [IN] px 文本像素高度。
+     * @param [IN] iconColor 图标颜色。
+     * @param [IN] textColor 文本颜色。
+     */
+    void DrawTag(const RectF& rect, int icon, const std::string& text, int px,
+                 Color iconColor, Color textColor);
 
     RenderDevice* m_device = nullptr;
     TextRenderer* m_text = nullptr;

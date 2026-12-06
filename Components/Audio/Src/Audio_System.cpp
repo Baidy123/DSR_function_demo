@@ -54,6 +54,9 @@ float VoiceDuration(SfxId id)
     case SfxId::UI: return 0.08f;
     case SfxId::MEDKIT: return 0.35f;
     case SfxId::DEATH: return 1.20f;
+    case SfxId::DOOR_OPEN: return 0.55f;
+    case SfxId::CURTAIN: return 0.42f;
+    case SfxId::ROLLER: return 0.90f;
     default: return 0.20f;
     }
 }
@@ -265,9 +268,120 @@ float AudioSystem::RenderVoice(const Voice& voice) const
         const float frequency = 220.0f - 150.0f * (t / std::max(0.001f, voice.duration));
         return Sine(frequency, t) * env * 0.30f;
     }
+    case SfxId::DOOR_OPEN: {
+        // 木门：低频闷响 + 上升的摩擦吱呀。
+        const float thump = Sine(88.0f, t) * std::exp(-t * 9.0f) * 0.40f;
+        const float creakEnv = std::exp(-t * 2.2f) *
+                               (0.55f + 0.45f * Sine(7.0f, t));
+        const float creak = HashNoise(t * 11.0f) * creakEnv * 0.28f;
+        return thump + creak;
+    }
+    case SfxId::CURTAIN: {
+        // 门帘：一段柔和的布料摩擦，两端渐入渐出。
+        const float shape = std::sin(PI * ClampF(t / std::max(0.001f, voice.duration),
+                                                 0.0f, 1.0f));
+        const float swish = HashNoise(t * 5.5f) * shape * 0.30f;
+        return swish + Sine(190.0f, t) * shape * 0.05f;
+    }
+    case SfxId::ROLLER: {
+        // 卷帘门/铁门：几下错开的金属哐当，尾音拖一点。
+        const float times[4] = {0.0f, 0.17f, 0.35f, 0.58f};
+        float value = 0.0f;
+        for (int i = 0; i < 4; ++i) {
+            const float local = t - times[i];
+            if (local < 0.0f || local > 0.30f) {
+                continue;
+            }
+            const float decay = std::exp(-local * 16.0f);
+            value += (Sine(430.0f, local) + Sine(1180.0f, local) * 0.6f) *
+                     decay * 0.16f;
+        }
+        return value;
+    }
     default:
         return 0.0f;
     }
+}
+
+float AudioSystem::RenderMusic(int scene, bool combat, double absolute,
+                              float t) const
+{
+    float music = 0.0f;
+
+    if (scene == 0) {
+        // ---- 酒吧：慢速贝斯 + 慵懒琶音 + 玻璃杯轻响 ----
+        const double barLength = 4.0;
+        const int chordIndex = static_cast<int>(absolute / barLength) % 4;
+        const double roots[4] = {55.0, 49.0, 65.406, 58.270};
+        const double root = roots[chordIndex];
+        const float beat = static_cast<float>(std::fmod(absolute, 0.62));
+        music += Sine(static_cast<float>(root), t) * 0.060f *
+                 std::exp(-beat * 4.2f);
+        music += Sine(static_cast<float>(root * 1.5), t) * 0.018f *
+                 std::exp(-beat * 2.6f);
+        const int arpStep = static_cast<int>(absolute / 0.31) % 4;
+        const double ratios[4] = {4.0, 5.0, 6.0, 8.0};
+        const float arpPhase =
+            static_cast<float>(std::fmod(absolute, 0.31) / 0.31);
+        music += Triangle(static_cast<float>(root * ratios[arpStep]), t) *
+                 0.034f * std::exp(-arpPhase * 3.0f);
+        music += (Sine(static_cast<float>(root * 2.0), t) +
+                  Sine(static_cast<float>(root * 3.0), t)) * 0.024f;
+        // 吧台玻璃杯的一声轻碰，每 7.3 s 一次。
+        const float clink = static_cast<float>(std::fmod(absolute, 7.3));
+        if (clink < 0.55f) {
+            music += (Sine(2650.0f, clink) + Sine(3750.0f, clink) * 0.4f) *
+                     std::exp(-clink * 13.0f) * 0.032f;
+        }
+    } else if (scene == 1) {
+        // ---- 街外：更慢更暗，稀疏贝斯 + 远处汽笛 ----
+        const double barLength = 6.0;
+        const int chordIndex = static_cast<int>(absolute / barLength) % 4;
+        const double roots[4] = {43.65, 41.20, 49.00, 38.89};
+        const double root = roots[chordIndex];
+        const float beat = static_cast<float>(std::fmod(absolute, 0.86));
+        music += Sine(static_cast<float>(root), t) * 0.055f *
+                 std::exp(-beat * 3.4f);
+        music += Sine(static_cast<float>(root * 2.0), t) * 0.016f;
+        music += Sine(static_cast<float>(root * 0.5), t) * 0.020f;
+        // 每 19 s 一声远处的汽笛扫频。
+        const float horn = static_cast<float>(std::fmod(absolute, 19.0));
+        if (horn < 1.6f) {
+            const float shape = std::sin(PI * horn / 1.6f);
+            const float sweep = 180.0f - 40.0f * (horn / 1.6f);
+            music += Sine(sweep, horn) * shape * 0.030f;
+        }
+    } else {
+        // ---- 铁港：工业嗡鸣 + 不规则金属撞击 ----
+        const double barLength = 5.0;
+        const int chordIndex = static_cast<int>(absolute / barLength) % 4;
+        const double roots[4] = {41.20, 41.20, 36.71, 43.65};
+        const double root = roots[chordIndex];
+        // 恒定的低频嗡鸣（机器底噪）。
+        music += Sine(41.20f, t) * 0.026f;
+        music += Sine(82.40f, t) * 0.012f;
+        const float pulse = static_cast<float>(std::fmod(absolute, 0.55));
+        music += Sine(static_cast<float>(root), t) * 0.048f *
+                 std::exp(-pulse * 5.0f);
+        const float hum = static_cast<float>(std::fmod(absolute, 2.2));
+        music += Sine(100.0f, hum) * 0.010f * (0.5f + 0.5f * Sine(0.7f, t));
+        // 金属碰撞：每 5.3 s 一次，用两个错开的高频泛音。
+        const float clang = static_cast<float>(std::fmod(absolute, 5.3));
+        if (clang < 1.0f) {
+            music += (Sine(660.0f, clang) + Sine(990.0f, clang) * 0.6f +
+                      Sine(1520.0f, clang) * 0.3f) *
+                     std::exp(-clang * 5.5f) * 0.030f;
+        }
+    }
+
+    if (combat) {
+        // 战斗：所有场景共用一层心跳式底鼓，但速度按场景略作区分。
+        const double kickInterval = scene == 2 ? 0.42 : 0.5;
+        const float kickPhase =
+            static_cast<float>(std::fmod(absolute, kickInterval));
+        music += Sine(55.0f, kickPhase) * std::exp(-kickPhase * 16.0f) * 0.13f;
+    }
+    return music;
 }
 
 void AudioSystem::RenderBuffer(int index)
@@ -287,32 +401,8 @@ void AudioSystem::RenderBuffer(int index)
         const double absolute = m_sampleTime + frame * invRate;
         const float t = static_cast<float>(absolute);
 
-        const double barLength = 4.0;
-        const int chordIndex = static_cast<int>(absolute / barLength) % 4;
-        const double roots[4] = {55.0, 49.0, 65.406, 58.270};
-        const double root = roots[chordIndex];
-        const float beat = static_cast<float>(
-            std::fmod(absolute, combat ? 0.34 : 0.5));
-        const float bassEnv = std::exp(-beat * 5.5f);
-        const float bass = Square(static_cast<float>(root), t) * 0.055f * bassEnv;
-
-        const double arpStepLength = combat ? 0.125 : 0.25;
-        const int arpStep = static_cast<int>(absolute / arpStepLength) % 4;
-        const double ratios[4] = {4.0, 5.0, 6.0, 8.0};
-        const float arpPhase = static_cast<float>(
-            std::fmod(absolute, arpStepLength) / arpStepLength);
-        const float arp = Triangle(static_cast<float>(root * ratios[arpStep]), t) *
-                          0.042f * std::exp(-arpPhase * 4.0f);
-
-        const float pad = (Sine(static_cast<float>(root * 2.0), t) +
-                           Sine(static_cast<float>(root * 3.0), t)) *
-                          (scene == 0 ? 0.026f : 0.016f);
-        float music = bass + arp + pad;
-
-        if (combat) {
-            const float kickPhase = static_cast<float>(std::fmod(absolute, 0.5));
-            music += Sine(55.0f, kickPhase) * std::exp(-kickPhase * 16.0f) * 0.14f;
-        }
+        // 每个场景一套独立的和声/节奏/音色，见 RenderMusic。
+        float music = RenderMusic(scene, combat, absolute, t);
 
         const float white = HashNoise(t * 1.7f);
         m_noiseFilter = m_noiseFilter * 0.985f + white * 0.015f;
@@ -321,9 +411,6 @@ void AudioSystem::RenderBuffer(int index)
             music += m_noiseFilter * 0.07f;
         } else if (scene == 0) {
             music += m_noiseFilter2 * 0.025f;
-        }
-        if (scene == 2) {
-            music += Sine(50.0f, t) * 0.012f;
         }
 
         float fx = 0.0f;

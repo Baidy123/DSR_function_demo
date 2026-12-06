@@ -378,6 +378,8 @@ void GameApp::LoadScene(SceneId id, Vec3 spawn, float yawDegrees)
     }
     m_cameraZone = -1;
     m_cameraBlend = 1.0f;
+    m_cameraCorrection = Vec3();
+    m_cameraTargetCorrection = Vec3();
     m_camera.current = m_scene.cameras.front().pose;
     m_camera.target = m_camera.current;
     m_cameraStart = m_camera.current;
@@ -442,7 +444,6 @@ void GameApp::StartTransition(SceneId id, Vec3 spawn, float yawDegrees)
     m_fadeAlpha = 0.0f;
     m_prompt.clear();
     m_hasPrompt = false;
-    m_audio.PlaySfx(SfxId::DOOR);
 }
 
 void GameApp::UpdateTransition(float dt)
@@ -1474,6 +1475,95 @@ void GameApp::UpdateCamera(float dt)
         m_camera.current = m_cameraTarget;
     }
 
+    // 视线遮挡处理：角色躲到集装箱后面、走到墙角时会被箱子挡住。
+    // 按“改动最小 → 改动最大”的顺序找机位：
+    // ① 沿原视线拉近（角度不变，最自然）；
+    // ② 绕玩家换一个方位角（仍是 3/4 平视，不占满箱顶）；
+    // ③ 抬高机位俯视（越过箱顶）；
+    // ④ 退到头顶正上方（贴墙死角）。
+    // 修正量单独做平滑，切机位的既有过渡不受影响。
+    const Vec3 head = m_player.position + Vec3(0.0f, 1.45f, 0.0f);
+    const Vec3 nominal = m_camera.current.eye;
+    const auto clearView = [this, &head](const Vec3& eye) {
+        return !m_collision.PointBlocked(eye, 0.28f) &&
+               !m_collision.LineBlocked(eye, head);
+    };
+
+    Vec3 resolved = nominal;
+    Vec3 resolvedTarget = m_camera.current.target;
+    if (!clearView(nominal)) {
+        bool found = false;
+        // 第一步：沿原视线拉近，角度不变，读起来最自然。
+        for (float t = 0.85f; t >= 0.30f; t -= 0.07f) {
+            Vec3 candidate = head + (nominal - head) * t;
+            candidate.y = std::max(candidate.y, head.y + 0.85f);
+            if (clearView(candidate)) {
+                resolved = candidate;
+                found = true;
+                break;
+            }
+        }
+        // 第二步：绕玩家换一个方位角，保持“3/4 俯视”的常规高度。
+        // 直接抬到俯视会把整个箱顶占满画面，所以先找侧后方能看的位置。
+        if (!found) {
+            const Vec3 flatNominal(nominal.x - head.x, 0.0f, nominal.z - head.z);
+            const float baseAngle = std::atan2(flatNominal.z, flatNominal.x);
+            const float radius = std::max(2.2f, Length(flatNominal));
+            for (int step = 1; step <= 6 && !found; ++step) {
+                for (int side = 0; side < 2 && !found; ++side) {
+                    const float sign = side == 0 ? 1.0f : -1.0f;
+                    const float angle =
+                        baseAngle + sign * (PI / 6.0f) * static_cast<float>(step);
+                    Vec3 candidate(head.x + std::cos(angle) * radius, 0.0f,
+                                   head.z + std::sin(angle) * radius);
+                    candidate.y = head.y + 1.15f;
+                    if (clearView(candidate)) {
+                        resolved = candidate;
+                        found = true;
+                    }
+                }
+            }
+        }
+        // 第三步：四面都被挡住（贴墙、被箱体围住），抬高机位俯视。
+        if (!found) {
+            const Vec3 flatHead(head.x, 0.0f, head.z);
+            const Vec3 flatNominal(nominal.x, 0.0f, nominal.z);
+            Vec3 away = flatHead - flatNominal;
+            if (Dot(away, away) < 1.0e-4f) {
+                away = Vec3(0.0f, 0.0f, 1.0f);
+            }
+            away = NormalizeXZ(away);
+            for (float distance = 3.6f; distance >= 1.6f && !found;
+                 distance -= 0.4f) {
+                for (float height = 2.6f; height <= 4.2f + 0.001f;
+                     height += 0.4f) {
+                    Vec3 candidate = head + away * distance;
+                    candidate.y = head.y + height;
+                    if (clearView(candidate)) {
+                        resolved = candidate;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+        // 第四步：连俯视都被挡住（例如角色贴墙），退到头顶正上方。
+        if (!found) {
+            resolved = head + Vec3(0.0f, 2.6f, 0.0f);
+        }
+        // 机位一旦被迫移动，注视点同时收到角色身上，角色一定在画面中央。
+        resolvedTarget = lookAt;
+    }
+
+    const Vec3 correction = resolved - nominal;
+    const Vec3 targetCorrection = resolvedTarget - m_camera.current.target;
+    const float correctionBlend = 1.0f - std::exp(-dt * 5.0f);
+    m_cameraCorrection += (correction - m_cameraCorrection) * correctionBlend;
+    m_cameraTargetCorrection +=
+        (targetCorrection - m_cameraTargetCorrection) * correctionBlend;
+    m_camera.current.eye += m_cameraCorrection;
+    m_camera.current.target += m_cameraTargetCorrection;
+
     if (m_camera.shakeTime > 0.0f) {
         m_camera.shakeTime = std::max(0.0f, m_camera.shakeTime - dt);
         const float f = m_camera.shakeDuration > 0.0f
@@ -1536,28 +1626,41 @@ const InteractDef* GameApp::NearestInteract(float& outDistance) const
 
 bool GameApp::ObjectiveWorldPosition(Vec3& out) const
 {
+    // 指引必须落在**当前场景里真实可走到的交互点**上：
+    // 同一个主线阶段在不同场景要有不同落点，否则箭头会悬在别的场景的坐标上
+    // （例如在酒吧里领完装备后，目标还指着街上那辆车，看起来就浮在角落的箱子上）。
+    const bool inBar = m_scene.id == SceneId::BAR_INTERIOR;
+    const bool inHarbor = m_scene.id == SceneId::IRON_HARBOR;
+    const Vec3 barDoor(0.6f, 1.7f, 0.9f);      // 街道侧的酒吧门口
+    const Vec3 barExit(0.6f, 1.7f, 4.7f);      // 酒吧内侧的门
     switch (m_quest.main) {
     case MainStage::ENTER_BAR:
-        out = Vec3(0.6f, 1.7f, 0.9f);
+        out = inBar ? barExit : barDoor;
         return true;
     case MainStage::TALK_BARTENDER:
-        out = Vec3(-1.8f, 1.9f, -3.25f);
+        out = inBar ? Vec3(-1.8f, 1.9f, -3.25f) : barDoor;
         return true;
     case MainStage::TALK_BIGSISTER:
-        out = Vec3(4.7f, 1.9f, -2.8f);
+        out = inBar ? Vec3(4.7f, 1.9f, -2.2f) : barDoor;
         return true;
     case MainStage::GET_GEAR:
-        out = Vec3(-5.3f, 1.9f, 2.2f);
+        out = inBar ? Vec3(-5.3f, 1.9f, 2.2f) : barDoor;
         return true;
     case MainStage::GO_WAREHOUSE:
-        // 目标就是那辆车（车停在 (-4.6, 4.3)），不能指到马路中间。
-        out = Vec3(-4.6f, 1.7f, 4.3f);
+        // 领完装备的第一件事是走出酒吧：酒吧内指门，街上才指车。
+        if (inBar) {
+            out = barExit;
+        } else if (inHarbor) {
+            out = Vec3(0.0f, 1.9f, 0.0f);
+        } else {
+            out = Vec3(-4.6f, 1.7f, 4.3f);     // 停在路边的车
+        }
         return true;
     case MainStage::FIND_CARGO:
-        out = Vec3(0.0f, 1.9f, 0.0f);
+        out = inHarbor ? Vec3(0.0f, 1.9f, 0.0f) : Vec3(-4.6f, 1.7f, 4.3f);
         return true;
     case MainStage::DEFEAT_AGENTS: {
-        // 指向最近的活着的敌人；都清完了就指回货车区，避免停在空地。
+        // 指向最近的活着的敌人；都清完了就指回货物区，避免停在空地。
         float best = 1.0e9f;
         bool found = false;
         for (const Enemy& enemy : m_enemies) {
@@ -1577,15 +1680,15 @@ bool GameApp::ObjectiveWorldPosition(Vec3& out) const
         return true;
     }
     case MainStage::RETURN_BAR:
-        if (m_scene.id == SceneId::BAR_INTERIOR) {
+        if (inBar) {
             out = Vec3(5.75f, 1.9f, -3.55f);   // 大美的卡座
-        } else if (m_scene.id == SceneId::IRON_HARBOR) {
+        } else if (inHarbor) {
             // 拿完货、打完特工后要先走出去：指西侧人行门。
             out = Vec3(-11.2f, 1.7f, 7.0f);
         } else {
             // 街道：指酒吧门口。车在这个阶段是"拒绝出发"的（会弹提示让先交差），
             // 指车会把玩家引到一个走不通的点上。
-            out = Vec3(0.6f, 1.7f, 0.9f);
+            out = barDoor;
         }
         return true;
     default:
@@ -1601,6 +1704,7 @@ void GameApp::HandleInteraction(const std::string& id)
         }
         // 先推开门再切换场景，让玩家看到门真的被推开了。
         m_renderer.SetAnimPropOpen("bar_door", true);
+        m_audio.PlaySfx(SfxId::DOOR_OPEN);
         StartTransition(SceneId::BAR_INTERIOR, Vec3(0.6f, 0.0f, 4.2f), 180.0f);
         return;
     }
@@ -1611,6 +1715,7 @@ void GameApp::HandleInteraction(const std::string& id)
             return;
         }
         m_renderer.SetAnimPropOpen("bar_door", true);
+        m_audio.PlaySfx(SfxId::DOOR_OPEN);
         StartTransition(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 1.6f), 0.0f);
         return;
     }
@@ -1622,6 +1727,8 @@ void GameApp::HandleInteraction(const std::string& id)
             if (m_quest.main == MainStage::GO_WAREHOUSE) {
                 m_quest.main = MainStage::FIND_CARGO;
             }
+            // 上车：车门闷响（与木门的吱呀声区分开）。
+            m_audio.PlaySfx(SfxId::DOOR);
             StartTransition(SceneId::IRON_HARBOR, Vec3(-11.0f, 0.0f, 7.0f),
                             90.0f);
         } else if (m_quest.main == MainStage::RETURN_BAR) {
@@ -1634,6 +1741,8 @@ void GameApp::HandleInteraction(const std::string& id)
     }
     if (id == "warehouse_exit") {
         m_renderer.SetAnimPropOpen("harbor_door", true);
+        // 铁港是工业门：用金属哐当声。
+        m_audio.PlaySfx(SfxId::ROLLER);
         StartTransition(SceneId::BAR_EXTERIOR, Vec3(0.6f, 0.0f, 7.5f), 180.0f);
         return;
     }
@@ -1662,6 +1771,7 @@ void GameApp::HandleInteraction(const std::string& id)
         }
         // 掀开门帘：帘子向两侧收拢并保持打开，之后可以直接走进卡座。
         m_renderer.SetAnimPropOpen("booth_curtain", true);
+        m_audio.PlaySfx(SfxId::CURTAIN);
         if (m_quest.main == MainStage::TALK_BIGSISTER) {
             StartDialogue(m_story.BuildBigSisterFirst(),
                           DialogueContext::BIGSISTER_FIRST);
@@ -2335,9 +2445,64 @@ void GameApp::Render()
                      m_enemies, m_camera, m_renderer);
         Vec3 objective;
         Vec2 screen;
-        if (ObjectiveWorldPosition(objective) &&
-            m_renderer.WorldToScreen(m_camera, objective, screen)) {
-            m_ui.DrawObjectiveMarker(screen, m_time, "");
+        if (ObjectiveWorldPosition(objective)) {
+            // 目标可能在画面内、屏幕外、甚至相机背后。三种情况都要给出落点：
+            // 画面内画尖帽，出画则把箭头推到对应方向的画面边缘。
+            constexpr float kMarginX = 16.0f;
+            constexpr float kMarginY = 24.0f;
+            const float minX = kMarginX;
+            const float maxX = static_cast<float>(UI_WIDTH) - kMarginX;
+            const float minY = kMarginY;
+            const float maxY = static_cast<float>(UI_HEIGHT) - kMarginY;
+
+            bool offScreen = false;
+            bool projected =
+                m_renderer.WorldToScreen(m_camera, objective, screen);
+            if (!projected) {
+                // 相机背后：退化成“从屏幕中心朝目标水平方向”的一条射线，
+                // 再把它推到画面边缘。
+                const Vec3 forward = NormalizeXZ(m_camera.current.target -
+                                                 m_camera.current.eye);
+                const Vec3 right(forward.z, 0.0f, -forward.x);
+                const Vec3 toTarget =
+                    NormalizeXZ(objective - m_camera.current.eye);
+                screen.x = 240.0f + Dot(toTarget, right) * 480.0f;
+                screen.y = 135.0f - Dot(toTarget, forward) * 270.0f;
+                offScreen = true;
+            } else if (screen.x < minX || screen.x > maxX ||
+                       screen.y < minY || screen.y > maxY) {
+                offScreen = true;
+            }
+
+            if (offScreen) {
+                // 从画面中心向目标方向做一条线段，交到安全矩形边界上，
+                // 这样箭头的落点既贴边又指向正确的方位。
+                const float cx = 240.0f;
+                const float cy = 135.0f;
+                float dx = screen.x - cx;
+                float dy = screen.y - cy;
+                if (std::fabs(dx) < 0.001f && std::fabs(dy) < 0.001f) {
+                    dy = -1.0f;
+                }
+                // 求最大可缩放比例 t，使 (cx,cy)+t*(dx,dy) 仍在安全矩形内。
+                float t = 1.0e9f;
+                if (dx > 0.001f) {
+                    t = std::min(t, (maxX - cx) / dx);
+                } else if (dx < -0.001f) {
+                    t = std::min(t, (minX - cx) / dx);
+                }
+                if (dy > 0.001f) {
+                    t = std::min(t, (maxY - cy) / dy);
+                } else if (dy < -0.001f) {
+                    t = std::min(t, (minY - cy) / dy);
+                }
+                screen.x = Clamp(cx + dx * t, minX, maxX);
+                screen.y = Clamp(cy + dy * t, minY, maxY);
+                // 方向用原投影方向（未被夹紧前）决定箭头指向。
+                m_ui.DrawObjectiveMarker(screen, m_time, "", Vec2(dx, dy));
+            } else {
+                m_ui.DrawObjectiveMarker(screen, m_time, "");
+            }
         }
         float lowHealth = 0.0f;
         if (m_player.hp < PLAYER_MAX_HP * 0.35f) {
@@ -2466,6 +2631,44 @@ void GameApp::DebugSetPlayerYaw(float yawDegrees)
     m_player.aimYaw = yaw;
     m_debugFacing = yaw;
     m_debugFacingSet = true;
+}
+
+bool GameApp::DebugBlockedAt(float x, float z) const
+{
+    return m_collision.Blocked(Vec3(x, 0.0f, z), PLAYER_RADIUS);
+}
+
+float GameApp::DebugMovePlayer(float dx, float dz)
+{
+    const Vec3 before = m_player.position;
+    m_collision.Move(m_player.position, Vec3(dx, 0.0f, dz), PLAYER_RADIUS);
+    return DistanceXZ(before, m_player.position);
+}
+
+bool GameApp::DebugPlayerOnScreen() const
+{
+    Vec2 screen;
+    if (!m_renderer.WorldToScreen(m_camera,
+                                  m_player.position + Vec3(0.0f, 0.9f, 0.0f),
+                                  screen)) {
+        return false;
+    }
+    return screen.x >= 8.0f && screen.x <= static_cast<float>(UI_WIDTH) - 8.0f &&
+           screen.y >= 8.0f && screen.y <= static_cast<float>(UI_HEIGHT) - 8.0f;
+}
+
+bool GameApp::DebugPlayerVisible() const
+{
+    if (!DebugPlayerOnScreen()) {
+        return false;
+    }
+    const Vec3 head = m_player.position + Vec3(0.0f, 1.45f, 0.0f);
+    const Vec3 chest = m_player.position + Vec3(0.0f, 0.95f, 0.0f);
+    const Vec3 eye = m_camera.current.eye;
+    if (m_collision.LineBlocked(eye, head) && m_collision.LineBlocked(eye, chest)) {
+        return false;
+    }
+    return true;
 }
 
 void GameApp::DebugShowDialogue()

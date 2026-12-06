@@ -121,6 +121,37 @@ public:
     /** @brief 无头测试用：设置玩家朝向与瞄准方向（度）。 */
     void DebugSetPlayerYaw(float yawDegrees);
 
+    /**
+     * @brief 无头测试用：探测某个地面点是否被碰撞体占据。
+     * @param [IN] x 世界 X。
+     * @param [IN] z 世界 Z。
+     * @return 被阻挡返回 true。
+     */
+    bool DebugBlockedAt(float x, float z) const;
+
+    /**
+     * @brief 无头测试用：让玩家按位移移动（走真实的碰撞逻辑）。
+     * @param [IN] dx X 方向位移（米）。
+     * @param [IN] dz Z 方向位移（米）。
+     * @return 实际发生位移的距离。
+     */
+    float DebugMovePlayer(float dx, float dz);
+
+    /** @brief 无头测试用：玩家当前水平位置。 */
+    Vec3 DebugPlayerPosition() const { return m_player.position; }
+
+    /**
+     * @brief 无头测试用：玩家在画面内是否可见（离屏幕边缘至少 8 px）。
+     * @return 可见返回 true。
+     */
+    bool DebugPlayerOnScreen() const;
+
+    /**
+     * @brief 无头测试用：玩家是否真的看得见（屏幕内且相机到角色无遮挡）。
+     * @return 可见返回 true。
+     */
+    bool DebugPlayerVisible() const;
+
     void DebugLoadScene(SceneId scene);
     void DebugSetMode(GameMode mode);
     void DebugSetQuestStage(int main, int side);
@@ -319,6 +350,10 @@ private:
     CameraPose m_cameraTarget;
     Vec3 m_cameraFollow;
     float m_cameraBlend = 1.0f;
+    /** @brief 视线遮挡修正量：叠加在机位上，使角色始终可见（平滑过渡）。 */
+    Vec3 m_cameraCorrection;
+    /** @brief 视线遮挡时的注视点修正量（与机位修正同步）。 */
+    Vec3 m_cameraTargetCorrection;
     int m_cameraZone = -1;
 
     GameMode m_mode = GameMode::TITLE;

@@ -143,6 +143,7 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
     m_transparentProps.clear();
     m_contactShadows.clear();
     collision.Clear();
+    m_collision = &collision;
 
     MeshBuilder builder;
     builder.BeginPart("room", Vec3());
@@ -180,29 +181,35 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
         const Vec3 halfExtent((mesh->boundsMax.x - mesh->boundsMin.x) * 0.5f,
                               (mesh->boundsMax.y - mesh->boundsMin.y) * 0.5f,
                               (mesh->boundsMax.z - mesh->boundsMin.z) * 0.5f);
+        // 网格包围盒的中心（局部空间）。很多道具的原点不在几何中心
+        // （例如路灯、货架），碰撞盒必须以真实几何中心为准，否则会偏出模型。
+        const Vec3 localCenter((mesh->boundsMin.x + mesh->boundsMax.x) * 0.5f,
+                               (mesh->boundsMin.y + mesh->boundsMax.y) * 0.5f,
+                               (mesh->boundsMin.z + mesh->boundsMax.z) * 0.5f);
         Vec3 colliderHalf = def.colliderHalf;
         if (colliderHalf.x <= 0.0f || colliderHalf.y <= 0.0f ||
             colliderHalf.z <= 0.0f) {
             colliderHalf = halfExtent;
         }
-        if (std::fabs(prop.yaw) > 0.001f) {
-            // 旋转后的 OBB 投影到 XZ 轴：比“最大半径”精确得多，
-            // 否则一辆横停的汽车会生成 4.5×4.5 的方块把整条街堵死。
-            const float c = std::fabs(std::cos(prop.yaw));
-            const float s = std::fabs(std::sin(prop.yaw));
-            const float halfX = colliderHalf.x;
-            const float halfZ = colliderHalf.z;
-            colliderHalf.x = c * halfX + s * halfZ;
-            colliderHalf.z = s * halfX + c * halfZ;
-        }
         colliderHalf *= prop.scale;
-        const Vec3 center = def.position + def.colliderOffset +
-                            Vec3(0.0f, colliderHalf.y, 0.0f);
+
+        // 碰撞盒跟着道具一起缩放、旋转、平移：与渲染用的变换完全一致，
+        // 这样“看得见的边界”就是“走得过去的边界”。
+        const Vec3 scaledCenter = localCenter * prop.scale;
+        const float cosYaw = std::cos(prop.yaw);
+        const float sinYaw = std::sin(prop.yaw);
+        const Vec3 center =
+            def.position + def.colliderOffset +
+            Vec3(cosYaw * scaledCenter.x + sinYaw * scaledCenter.z,
+                 scaledCenter.y,
+                 -sinYaw * scaledCenter.x + cosYaw * scaledCenter.z);
         prop.bounds = MakeAABB(center, colliderHalf);
         prop.solid = def.solid;
         prop.transparent = def.transparent;
         if (def.solid) {
-            collision.AddBox(prop.bounds);
+            // 用带偏航的盒子做碰撞：旋转过的汽车/集装箱不再需要
+            // “把 OBB 投影成更大的 AABB”，也就没有围着车身一圈的空气墙。
+            collision.AddOrientedBox(center, colliderHalf, prop.yaw);
         }
         m_props.push_back(prop);
 
@@ -253,18 +260,42 @@ bool GameRenderer::LoadScene(const SceneDef& scene, CollisionWorld& collision)
         inst.openSpeed = def.openSpeed;
         inst.open = def.startOpen ? 1.0f : 0.0f;
         inst.target = inst.open;
+
+        // 门扇在关闭状态下要有碰撞：否则玩家能直接从门洞里穿出去，
+        // 看起来像“模型和碰撞体不是同一个东西”。
+        if (def.kind == AnimPropKind::DOOR) {
+            const Vec3 localCenter(def.width * 0.5f, def.height * 0.5f, 0.0f);
+            const float c = std::cos(inst.yaw);
+            const float s = std::sin(inst.yaw);
+            const Vec3 offset(c * localCenter.x + s * localCenter.z,
+                              localCenter.y,
+                              -s * localCenter.x + c * localCenter.z);
+            inst.collider = collision.AddOrientedBox(
+                def.position + offset,
+                Vec3(def.width * 0.5f, def.height * 0.5f, 0.06f), inst.yaw);
+        }
+        SyncAnimPropCollider(inst);
         m_animProps.push_back(inst);
     }
     return true;
 }
 
+void GameRenderer::SyncAnimPropCollider(AnimPropInstance& prop)
+{
+    if (prop.collider < 0 || m_collision == nullptr) {
+        return;
+    }
+    // 推开约三分之一就认为“可以过去了”：太晚会让玩家撞在已经敞开的门上。
+    m_collision->SetEnabled(prop.collider, prop.open < 0.35f);
+}
+
 void GameRenderer::UpdateAnimProps(float dt)
 {
     for (AnimPropInstance& prop : m_animProps) {
-        if (prop.open == prop.target) {
-            continue;
+        if (prop.open != prop.target) {
+            prop.open = MoveTowards(prop.open, prop.target, prop.openSpeed * dt);
         }
-        prop.open = MoveTowards(prop.open, prop.target, prop.openSpeed * dt);
+        SyncAnimPropCollider(prop);
     }
 }
 
@@ -279,6 +310,7 @@ void GameRenderer::SetAnimPropOpen(const std::string& id, bool open,
         if (instant) {
             prop.open = prop.target;
         }
+        SyncAnimPropCollider(prop);
     }
 }
 

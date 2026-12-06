@@ -1,5 +1,6 @@
 #include "Game_App.hpp"
 #include "OffscreenTest_Config.hpp"
+#include "Platform_Input.hpp"
 #include "Platform_Resource.hpp"
 #include "Platform_Window.hpp"
 #include "Shared_Log.hpp"
@@ -73,6 +74,7 @@ struct Options {
     bool endingWait = false;
     bool flow = false;
     bool combat = false;
+    bool physics = false;
     bool meshAudit = false;
     bool boot = false;
     int stage = -1;
@@ -81,6 +83,9 @@ struct Options {
     float playerZ = 0.0f;
     bool hasYaw = false;
     float playerYaw = 0.0f;
+    bool hasMouse = false;
+    int mouseX = 0;
+    int mouseY = 0;
     bool fire = false;
 };
 
@@ -122,6 +127,10 @@ Options ParseOptions(int argc, char** argv)
         } else if (arg == "--yaw" && i + 1 < argc) {
             options.playerYaw = static_cast<float>(std::atof(argv[++i]));
             options.hasYaw = true;
+        } else if (arg == "--mouse" && i + 2 < argc) {
+            options.mouseX = std::atoi(argv[++i]);
+            options.mouseY = std::atoi(argv[++i]);
+            options.hasMouse = true;
         } else if (arg == "--fire") {
             options.fire = true;
         } else if (arg == "--frames" && i + 1 < argc) {
@@ -132,6 +141,8 @@ Options ParseOptions(int argc, char** argv)
             options.flow = true;
         } else if (arg == "--combat") {
             options.combat = true;
+        } else if (arg == "--phys") {
+            options.physics = true;
         } else if (arg == "--meshaudit") {
             options.meshAudit = true;
         } else if (arg == "--boot") {
@@ -674,6 +685,71 @@ int RunCombat(GameApp& app){
     return failed == 0 ? 0 : 1;
 }
 
+/**
+ * @brief 碰撞回归：门扇挡人与车身不再有空气墙。
+ * @param [IN/OUT] app 游戏实例。
+ * @return 失败项数量。
+ */
+int RunPhysics(GameApp& app)
+{
+    int passed = 0;
+    int failed = 0;
+    auto expect = [&](bool condition, const char* name) {
+        if (condition) {
+            ++passed;
+            std::printf("[PASS] %s\n", name);
+        } else {
+            ++failed;
+            std::printf("[FAIL] %s\n", name);
+        }
+    };
+
+    // ---- 1. 酒吧内：关着的门挡人，推开后可以走过 ----
+    app.DebugLoadScene(SceneId::BAR_INTERIOR);
+    app.DebugSetPlayerPosition(0.6f, 3.6f);
+    const float closedMove = app.DebugMovePlayer(0.0f, 1.6f);
+    expect(closedMove < 0.85f, "Physics: closed door blocks the doorway");
+
+    app.DebugSetAnimPropOpen("bar_door", true, true);
+    app.DebugSetPlayerPosition(0.6f, 3.6f);
+    const float openMove = app.DebugMovePlayer(0.0f, 1.6f);
+    expect(openMove > 1.2f, "Physics: opened door lets the player through");
+
+    // ---- 2. 街道：车身碰撞与模型边界一致（斜向不再有空气墙）----
+    app.DebugLoadScene(SceneId::BAR_EXTERIOR);
+    expect(app.DebugBlockedAt(-4.6f, 4.3f),
+           "Physics: car body still blocks at its centre");
+    // 该点位于「旧实现把 OBB 投影成 AABB」的范围内，但在车身实际轮廓之外。
+    expect(!app.DebugBlockedAt(-4.6f + 1.3f, 4.3f + 1.6f),
+           "Physics: no air wall outside the rotated car body");
+
+    // ---- 3. 相机：角色躲到集装箱后面时要换到能看见角色的角度 ----
+    auto settle = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            app.Update(1.0f / 60.0f);
+        }
+    };
+    app.DebugLoadScene(SceneId::IRON_HARBOR);
+    app.DebugSetPlayerPosition(0.6f, 1.2f);
+    settle(90);
+    expect(app.DebugPlayerOnScreen(),
+           "Camera: player on screen in the open harbor");
+    expect(app.DebugPlayerVisible(),
+           "Camera: player unobstructed in the open harbor");
+
+    app.DebugLoadScene(SceneId::IRON_HARBOR);
+    // 集装箱 (8.4,4.6,90°) 的正后方：原固定机位被箱体挡住。
+    app.DebugSetPlayerPosition(8.6f, 0.6f);
+    settle(90);
+    expect(app.DebugPlayerOnScreen(),
+           "Camera: player stays on screen behind the container");
+    expect(app.DebugPlayerVisible(),
+           "Camera: player stays unobstructed behind the container");
+
+    std::printf("Physics summary: PASSED=%d FAILED=%d\n", passed, failed);
+    return failed;
+}
+
 void ApplyView(GameApp& app, const Options& options)
 {
     if (options.scene == "street") {
@@ -765,6 +841,12 @@ int main(int argc, char** argv)
         LogShutdown();
         return result;
     }
+    if (options.physics) {
+        const int failures = RunPhysics(app);
+        app.Shutdown();
+        LogShutdown();
+        return failures;
+    }
 
     ApplyView(app, options);
     if (options.hasPlayer) {
@@ -772,6 +854,10 @@ int main(int argc, char** argv)
     }
     if (options.hasYaw) {
         app.DebugSetPlayerYaw(options.playerYaw);
+    }
+    if (options.hasMouse) {
+        // 准星跟着鼠标走，隐藏窗口不会收到 WM_MOUSEMOVE，需要手动定位。
+        Input::Get().SetMousePosition(options.mouseX, options.mouseY);
     }
     if (options.fire) {
         // 先走两帧让瞄准状态生效，再开一枪：用来截枪口火焰与抛壳。

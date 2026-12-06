@@ -85,6 +85,20 @@ public:
                                              static_cast<float>(m_mouseY)); }
 
     /**
+     * @brief 直接设置鼠标客户区坐标。
+     *
+     * 只给离屏测试用：隐藏窗口收不到 WM_MOUSEMOVE，`MousePosition` 会一直是
+     * (0,0)，没法截图核对准星与鼠标指针类 UI 的位置。
+     * @param [IN] x 客户区 x 像素。
+     * @param [IN] y 客户区 y 像素。
+     */
+    void SetMousePosition(int x, int y)
+    {
+        m_mouseX = x;
+        m_mouseY = y;
+    }
+
+    /**
      * @brief 获取鼠标滚轮累计增量（每格 120）。
      * @return 滚轮增量。
      */

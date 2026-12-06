@@ -29,7 +29,10 @@ enum class SfxId : std::uint8_t {
     ALARM,
     UI,
     MEDKIT,
-    DEATH
+    DEATH,
+    DOOR_OPEN,   ///< 木门被推开的吱呀声。
+    CURTAIN,     ///< 门帘被扰动时的布料声。
+    ROLLER       ///< 卷帘门/铁门的金属哐当声。
 };
 
 /**
@@ -107,6 +110,22 @@ private:
     void MixerThread();
     void RenderBuffer(int index);
     float RenderVoice(const Voice& voice) const;
+
+    /**
+     * @brief 按场景生成背景音乐。
+     *
+     * 三个场景各用不同的节奏、和声与音色：
+     * 酒吧（暖、慵懒的贝斯与琶音 + 玻璃杯轻响）、
+     * 街外（更慢更暗的低音 + 远处汽笛）、
+     * 铁港（工业嗡鸣 + 不规则金属撞击）。
+     * @param [IN] scene 0=酒吧，1=街道，2=铁港。
+     * @param [IN] combat 是否战斗（加快节奏并加底鼓）。
+     * @param [IN] absolute 累计播放时间（秒）。
+     * @param [IN] t 同 `absolute`，转成 float 便于复用正弦函数。
+     * @return 单声道采样值。
+     */
+    float RenderMusic(int scene, bool combat, double absolute, float t) const;
+
     void ResetVoices();
 
     HWAVEOUT m_waveOut = nullptr;

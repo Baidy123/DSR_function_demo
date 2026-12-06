@@ -53,6 +53,7 @@ struct AnimPropInstance {
     float openSpeed = 3.2f;
     float open = 0.0f;       ///< 当前开度（0 关闭，1 全开）。
     float target = 0.0f;     ///< 目标开度。
+    int collider = -1;       ///< 关着时的碰撞盒句柄（-1 表示不参与碰撞）。
 };
 
 /**
@@ -194,6 +195,15 @@ private:
     void DrawAnimProps() const;
     Vec3 MuzzlePosition(const Player& player) const;
 
+    /**
+     * @brief 按门扇开度同步它的碰撞盒开关。
+     *
+     * 门关着时挡人挡子弹，推开后立即失效。由 `UpdateAnimProps` 每帧调用，
+     * 无头工具直接 `SetAnimPropOpen(..., instant)` 时也会同步一次。
+     * @param [IN/OUT] prop 构件实例。
+     */
+    void SyncAnimPropCollider(AnimPropInstance& prop);
+
     RenderDevice* m_device = nullptr;
     MeshLibrary* m_meshes = nullptr;
     CharacterLibrary* m_characters = nullptr;
@@ -208,6 +218,7 @@ private:
     std::vector<PropInstance> m_props;
     std::vector<AnimPropInstance> m_animProps;
     std::vector<const PropInstance*> m_transparentProps;
+    CollisionWorld* m_collision = nullptr;  ///< 场景碰撞世界（用于门扇开关）。
     std::vector<ContactShadow> m_contactShadows;
     RenderTarget m_portraits[CHARACTER_COUNT];
     bool m_portraitsReady = false;
