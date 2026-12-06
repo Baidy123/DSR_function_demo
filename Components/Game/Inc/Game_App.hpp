@@ -43,11 +43,13 @@ public:
      * @param [IN] meshLibraryText 拼接后的 `.fcm` 文本。
      * @param [IN] muted 是否静音启动。
      * @param [IN] animateBoot 是否分帧执行初始化（无头工具传 false）。
+     * @param [IN] materialText 拼接后的 `.fmat` 材质描述文本；为空时用内置默认材质表。
      * @return 成功返回 true。
      */
     bool Initialize(HWND hwnd, int width, int height,
                     const std::string& meshLibraryText, bool muted = false,
-                    bool animateBoot = true);
+                    bool animateBoot = true,
+                    const std::string& materialText = std::string());
 
     /**
      * @brief 是否还处于启动加载阶段。
@@ -194,6 +196,13 @@ private:
     void BuildNpcs();
     void RefreshLights();
 
+    /**
+     * @brief 解析材质描述文本并上传给渲染设备。
+     *
+     * 文本为空时退回 `DefaultMaterialTable()`，避免缺文件时整场变黑。
+     */
+    void ApplyMaterialText();
+
     void UpdatePlaying(float dt);
     void UpdateDialogue(float dt);
     void UpdateShop(float dt);
@@ -321,6 +330,7 @@ private:
 
     // ---- 启动加载 ----
     std::string m_pendingMeshText;   ///< 待解析的网格库文本。
+    std::string m_pendingMaterialText;  ///< 待解析的材质描述文本。
     bool m_booting = false;
     bool m_bootAnimated = false;
     int m_bootStep = 0;              ///< 已完成的初始化步骤数。

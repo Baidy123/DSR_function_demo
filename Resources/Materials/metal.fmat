@@ -1,0 +1,9 @@
+# metal - 哑光金属
+# 中等高光 + 半金属感：集装箱、货架、设备外壳、管道。
+material metal
+index 2
+power 30
+specular 0.24
+metalness 0.55
+diffuse 0.86
+env 0.20

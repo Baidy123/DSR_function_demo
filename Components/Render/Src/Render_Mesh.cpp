@@ -1,5 +1,6 @@
 #include "Render_Mesh.hpp"
 
+#include "Render_Materials.hpp"
 #include "Shared_Log.hpp"
 #include "Shared_Math.hpp"
 
@@ -389,37 +390,8 @@ bool ParseColorToken(const std::string& token, Color& out)
  */
 bool ParseSurfaceName(const std::string& key, int& material)
 {
-    using M = SurfaceMaterial;
-    if (key == "plaster" || key == "concrete") {
-        material = static_cast<int>(M::PLASTER);
-    } else if (key == "wood") {
-        material = static_cast<int>(M::WOOD);
-    } else if (key == "metal" || key == "steel") {
-        material = static_cast<int>(M::METAL_MATTE);
-    } else if (key == "chrome" || key == "brass") {
-        material = static_cast<int>(M::METAL_POLISHED);
-    } else if (key == "glass") {
-        material = static_cast<int>(M::GLASS);
-    } else if (key == "plastic") {
-        material = static_cast<int>(M::PLASTIC);
-    } else if (key == "cardboard" || key == "paper") {
-        material = static_cast<int>(M::CARDBOARD);
-    } else if (key == "cloth" || key == "fabric") {
-        material = static_cast<int>(M::FABRIC);
-    } else if (key == "ceramic" || key == "enamel") {
-        material = static_cast<int>(M::CERAMIC);
-    } else if (key == "rubber" || key == "asphalt") {
-        material = static_cast<int>(M::RUBBER);
-    } else if (key == "liquid" || key == "water") {
-        material = static_cast<int>(M::LIQUID);
-    } else if (key == "emissive" || key == "lamp") {
-        material = static_cast<int>(M::EMISSIVE);
-    } else if (key == "tint" || key == "tinted") {
-        material = static_cast<int>(M::TINTED);
-    } else {
-        return false;
-    }
-    return true;
+    // 名称与别名表统一放在 Render_Materials，避免解析器与审计工具各写一份。
+    return ResolveMaterialIndex(key, material);
 }
 
 } // namespace

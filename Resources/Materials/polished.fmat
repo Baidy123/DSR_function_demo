@@ -1,0 +1,10 @@
+# polished - 抛光金属（黄铜 / 镀铬）
+# 窄而亮的强高光 + 高金属感。参数不能太极端：
+# 夜间场景里 power 96 / specular 1.10 / env 0.85 会把轮毂和饰条烧成纯白圆盘。
+material polished
+index 3
+power 88
+specular 0.78
+metalness 0.88
+diffuse 0.82
+env 0.58

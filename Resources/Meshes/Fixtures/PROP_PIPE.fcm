@@ -1,0 +1,16 @@
+# PROP_PIPE - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_PIPE
+part body pivot 0 0 0
+mat 0x5A6068
+pattern 3
+surface metal
+cyl 0 0 0 0.07 0.07 2.2 8
+mat 0x767C84
+pattern 3
+surface metal
+cyl 0 0.5 0 0.09 0.09 0.06 8
+cyl 0 1.5 0 0.09 0.09 0.06 8
+endpart
+endmesh

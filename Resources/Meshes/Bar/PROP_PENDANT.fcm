@@ -1,0 +1,31 @@
+# PROP_PENDANT - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_PENDANT
+part body pivot 0 0 0
+mat 0x15120F
+pattern 3
+surface metal
+cyl 0 -0.55 0 0.016 0.016 0.55 6
+mat 0x2A201A
+pattern 3
+surface metal
+box 0 -0.02 0 0.09 0.03 0.09
+mat 0x3A2A20
+pattern 2
+surface wood
+cyl 0 -1.15 0 0.36 0.13 0.3 12
+mat 0x6A5240
+pattern 3
+surface chrome
+cyl 0 -1.17 0 0.37 0.36 0.03 12
+mat 0xFFD79A
+pattern 14
+surface emissive
+sphere 0 -1.08 0 0.13 10 6
+mat 0xFFE9C0
+pattern 14
+surface emissive
+cyl 0 -1.2 0 0.18 0.26 0.02 10
+endpart
+endmesh

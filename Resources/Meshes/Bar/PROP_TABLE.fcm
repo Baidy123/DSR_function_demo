@@ -1,0 +1,27 @@
+# PROP_TABLE - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_TABLE
+part body pivot 0 0 0
+mat 0x5A3E28
+pattern 2
+surface wood
+cyl 0 0.72 0 0.48 0.48 0.06 12
+mat 0x7A5636
+pattern 2
+surface wood
+cyl 0 0.1 0 0.1 0.1 0.62 8
+mat 0x3A2A1E
+pattern 2
+surface wood
+cyl 0 0.02 0 0.32 0.28 0.06 10
+mat 0x2E4A44
+pattern 9
+surface glass
+box 0.2 0.8 0.05 0.12 0.18 0.12
+mat 0x86C8B6
+pattern 14
+surface emissive
+box 0.2 0.84 0.05 0.08 0.08 0.02
+endpart
+endmesh

@@ -1,0 +1,9 @@
+# plastic - 塑料 / 涂装
+# 中宽高光、无金属感：塑料箱、告示牌、警示条、车身涂装。
+material plastic
+index 5
+power 44
+specular 0.30
+metalness 0
+diffuse 1.00
+env 0.18

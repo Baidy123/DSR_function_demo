@@ -1,0 +1,23 @@
+# PROP_FRIDGE - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_FRIDGE
+part body pivot 0 0 0
+mat 0x8A9096
+pattern 3
+surface metal
+box 0 0.9 0 0.9 1.8 0.7
+mat 0x1E2730
+pattern 9
+surface glass
+box 0 1.1 0.36 0.76 1.2 0.02
+mat 0x66E0D0
+pattern 14
+surface emissive
+box 0 1.72 0.36 0.7 0.06 0.02
+mat 0xB0B6BB
+pattern 3
+surface chrome
+box 0 0.9 0.37 0.06 1.2 0.03
+endpart
+endmesh

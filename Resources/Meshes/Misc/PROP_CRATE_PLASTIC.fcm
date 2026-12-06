@@ -1,0 +1,19 @@
+# PROP_CRATE_PLASTIC - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_CRATE_PLASTIC
+part body pivot 0 0 0
+mat 0x2E5E7A
+pattern 0
+surface plastic
+box 0 0.16 0 0.5 0.32 0.34
+mat 0x244C63
+pattern 0
+surface plastic
+box 0 0.32 0 0.52 0.03 0.36
+mat 0x1E3E52
+pattern 0
+surface plastic
+box 0 0.16 0.17 0.46 0.2 0.02
+endpart
+endmesh

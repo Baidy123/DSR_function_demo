@@ -70,19 +70,62 @@ LaunchOptions ParseOptions()
     return options;
 }
 
+/**
+ * @brief 读取全部内嵌网格资产并拼接为一份网格库文本。
+ *
+ * `Resources.rc` 把每个模型文件按连续数字 ID 登记（从 1 开始，见该文件头部的
+ * ID 分配说明），因此这里按序号逐个读取，遇到第一个缺失的 ID 就停下，
+ * 不需要在代码里再维护一份资源名清单。
+ * @return 拼接后的文本。
+ */
 std::string LoadMeshLibrary()
 {
-    const wchar_t* names[] = {L"MESH_COMMON", L"MESH_STREET", L"MESH_BAR",
-                              L"MESH_HARBOR"};
     std::string text;
-    for (const wchar_t* name : names) {
+    constexpr int kMeshIdBase = 1;
+    constexpr int kMaxMeshes = 512;
+    int loaded = 0;
+    for (int index = 0; index < kMaxMeshes; ++index) {
         std::vector<uint8_t> data;
-        if (!LoadEmbeddedResource(name, data)) {
-            LogError("Missing embedded mesh library: %ls", name);
-            continue;
+        if (!LoadEmbeddedResource(kMeshIdBase + index, data)) {
+            break;
         }
         text.append(reinterpret_cast<const char*>(data.data()), data.size());
         text.append("\n");
+        ++loaded;
+    }
+    if (loaded == 0) {
+        LogError("No embedded mesh assets found (check Resources/Resources.rc)");
+    } else {
+        LogInfo("Embedded mesh files: %d", loaded);
+    }
+    return text;
+}
+
+/**
+ * @brief 读取全部内嵌材质描述并拼接为一份材质文本。
+ *
+ * 材质在 `Resources.rc` 里从 1001 开始编号。
+ * @return 拼接后的文本；没有材质资源时返回空串（走内置默认表）。
+ */
+std::string LoadMaterialLibrary()
+{
+    std::string text;
+    constexpr int kMaterialIdBase = 1001;
+    constexpr int kMaxMaterials = 64;
+    int loaded = 0;
+    for (int index = 0; index < kMaxMaterials; ++index) {
+        std::vector<uint8_t> data;
+        if (!LoadEmbeddedResource(kMaterialIdBase + index, data)) {
+            break;
+        }
+        text.append(reinterpret_cast<const char*>(data.data()), data.size());
+        text.append("\n");
+        ++loaded;
+    }
+    if (loaded == 0) {
+        LogWarn("No embedded material files found; using built-in defaults");
+    } else {
+        LogInfo("Embedded material files: %d", loaded);
     }
     return text;
 }
@@ -159,11 +202,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     }
 
     const std::string meshText = LoadMeshLibrary();
+    const std::string materialText = LoadMaterialLibrary();
 
     GameApp app;
     if (!app.Initialize(window.Handle(), window.ClientWidth(),
                         window.ClientHeight(), meshText, options.screenshot,
-                        !options.screenshot)) {
+                        !options.screenshot, materialText)) {
         LogError("Failed to initialize game");
         LogShutdown();
         return 1;

@@ -1,0 +1,9 @@
+# rubber - 橡胶 / 沥青
+# 哑光颗粒感：轮胎、地垫、雨天路面、吊灯线缆。
+material rubber
+index 9
+power 6
+specular 0.02
+metalness 0
+diffuse 1.00
+env 0.03

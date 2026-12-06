@@ -40,6 +40,40 @@ bool LoadEmbeddedResource(const wchar_t* name, std::vector<uint8_t>& data)
     return true;
 }
 
+bool LoadEmbeddedResource(int id, std::vector<uint8_t>& data)
+{
+    data.clear();
+    if (id <= 0) {
+        return false;
+    }
+    // `Resources.rc` 用连续的数字 ID 登记每个资产文件，因此这里只需按序号
+    // 逐个尝试，读到“找不到”就说明这一组已经没了。
+    if (id > 0xFFFF) {
+        return false;
+    }
+    const WORD resourceId = static_cast<WORD>(id);
+    HRSRC resource = FindResourceW(GetModuleHandleW(nullptr),
+                                   MAKEINTRESOURCEW(resourceId),
+                                   MAKEINTRESOURCEW(10)); // RT_RCDATA
+    if (resource == nullptr) {
+        return false;
+    }
+    const DWORD size = SizeofResource(GetModuleHandleW(nullptr), resource);
+    HGLOBAL handle = LoadResource(GetModuleHandleW(nullptr), resource);
+    if (handle == nullptr || size == 0) {
+        LogError("LoadResource failed: id %d", id);
+        return false;
+    }
+    const void* pointer = LockResource(handle);
+    if (pointer == nullptr) {
+        LogError("LockResource failed: id %d", id);
+        return false;
+    }
+    data.assign(static_cast<const uint8_t*>(pointer),
+                static_cast<const uint8_t*>(pointer) + size);
+    return true;
+}
+
 bool LoadFileBytes(const std::string& path, std::vector<uint8_t>& data)
 {
     data.clear();

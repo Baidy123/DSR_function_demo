@@ -1,0 +1,9 @@
+# fabric - 布料 / 织物
+# 高光比纸板还弱，靠图案（织纹、短绒）建立质感：沙发、门帘、地毯、油布。
+material fabric
+index 7
+power 5
+specular 0.015
+metalness 0
+diffuse 1.00
+env 0.04

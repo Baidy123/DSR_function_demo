@@ -1,0 +1,45 @@
+# PROP_BOOTH - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_BOOTH
+part body pivot 0 0 0
+mat 0x3A2026
+pattern 5
+surface cloth
+box 0 0.32 0.62 2.2 0.64 0.36
+box 0 0.9 -0.66 2.2 1.4 0.3
+mat 0x5A2A34
+pattern 12
+surface plastic
+box 0 0.68 0.62 2.1 0.14 0.34
+box 0 1.05 -0.5 2.1 1.1 0.14
+mat 0x2A181C
+pattern 2
+surface wood
+box 0 0.06 0 2.3 0.12 1.7
+mat 0x6A4A32
+pattern 2
+surface wood
+cyl 0 0.42 0 0.62 0.62 0.08 12
+mat 0x8C5E38
+pattern 2
+surface wood
+cyl 0 0.1 0 0.12 0.1 0.34 8
+mat 0xC79A4A
+pattern 0
+surface chrome
+cyl 0 0.5 0 0.66 0.66 0.03 12
+mat 0x2E4A44
+pattern 9
+surface glass
+box 0.34 0.62 0.1 0.18 0.22 0.18
+mat 0x86C8B6
+pattern 14
+surface emissive
+box 0.34 0.66 0.1 0.12 0.12 0.02
+mat 0xE8DCC0
+pattern 0
+surface ceramic
+cyl -0.34 0.5 0.06 0.1 0.1 0.14 8
+endpart
+endmesh

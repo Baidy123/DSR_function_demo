@@ -1,0 +1,30 @@
+# PROP_NEON_BAR - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_NEON_BAR
+part body pivot 0 0 0
+mat 0x120E14
+pattern 0
+surface metal
+box 0 0.36 0 2.8 0.72 0.14
+mat 0x3A2030
+pattern 3
+surface metal
+box 0 0.36 0.08 2.62 0.58 0.02
+mat 0xFF3D8B
+pattern 14
+surface emissive
+box 0 0.5 0.11 2.3 0.09 0.02
+box -0.95 0.3 0.11 0.16 0.3 0.02
+box 0.95 0.3 0.11 0.16 0.3 0.02
+mat 0x39E0D0
+pattern 14
+surface emissive
+box 0 0.22 0.11 1.5 0.06 0.02
+mat 0xFFB347
+pattern 14
+surface emissive
+box -1.2 0.62 0.11 0.12 0.04 0.02
+box 1.2 0.62 0.11 0.12 0.04 0.02
+endpart
+endmesh

@@ -1,0 +1,19 @@
+# PROP_ASHTRAY - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_ASHTRAY
+part body pivot 0 0 0
+mat 0x3A3E42
+pattern 0
+surface ceramic
+cyl 0 0 0 0.09 0.1 0.03 10
+mat 0xD8D2C6
+pattern 0
+surface ceramic
+cyl 0 0.03 0 0.085 0.085 0.01 10
+mat 0x2A2A2A
+pattern 0
+surface rubber
+cyl 0.02 0.04 0.02 0.012 0.012 0.06 6
+endpart
+endmesh

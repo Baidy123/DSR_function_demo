@@ -1,0 +1,32 @@
+# PROP_BOX_B - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_BOX_B
+part body pivot 0 0 0
+# 被压扁的纸箱 0.42 × 0.26 × 0.36，底面贴地。
+mat 0x94764A
+pattern 7
+surface cardboard
+uvscale 3.0
+box 0 0.13 0 0.42 0.26 0.36
+# 塌陷的顶面
+mat 0x88683E
+pattern 7
+surface cardboard
+uvscale 3.2
+box 0 0.265 0 0.41 0.02 0.35
+# 两处凹陷（压在顶面上）
+mat 0x7A5C34
+pattern 7
+surface cardboard
+uvscale 3.2
+box 0.10 0.272 0.06 0.16 0.018 0.14
+box -0.12 0.270 -0.08 0.12 0.018 0.10
+# 胶带
+mat 0xB99C6C
+pattern 7
+surface cardboard
+uvscale 3.8
+box -0.05 0.278 0 0.09 0.012 0.33
+endpart
+endmesh

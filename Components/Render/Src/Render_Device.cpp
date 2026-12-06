@@ -37,6 +37,14 @@ cbuffer ObjectCB : register(b1)
     float4 uEmission;
 };
 
+// 表面材质表：数据来自 Resources/Materials/*.fmat，由 RenderDevice 上传。
+// A = { 高光锐度, 高光强度, 金属感, 漫反射比例 }，B.x = 环境反射强度。
+cbuffer MaterialCB : register(b2)
+{
+    float4 uMaterialA[16];
+    float4 uMaterialB[16];
+};
+
 struct VSInput
 {
     float3 position : POSITION;
@@ -580,78 +588,18 @@ struct SurfaceParams
 
 SurfaceParams GetSurface(float material)
 {
+    // 鏉愯川鍙傛暟鏉ヨ嚜 Resources/Materials/*.fmat锛坆2 甯搁噺缂撳啿锛夛紝涓嶅啀鍐欐鍦ㄨ繖閲屻€?
+    // 瓒婄晫鎴栨湭瀹氫箟鐨勬Ы閫€鍖栦负 0 鍙锋潗璐紙鐏版偿锛夛紝涓?CPU 渚?MaterialTable::At 涓€鑷淬€?
+    const int index = clamp((int)(material + 0.5), 0, 15);
+    const float4 a = uMaterialA[index];
     SurfaceParams s;
-    if (material < 0.5)          // 灰泥/混凝土
-    {
-        s.power = 8.0;   s.specular = 0.02; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.02;
-    }
-    else if (material < 1.5)     // 木材
-    {
-        s.power = 18.0;  s.specular = 0.08; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.05;
-    }
-    else if (material < 2.5)     // 哑光金属
-    {
-        s.power = 30.0;  s.specular = 0.24; s.metalness = 0.55;
-        s.diffuse = 0.86; s.env = 0.20;
-    }
-    else if (material < 3.5)     // 抛光金属（黄铜/镀铬）
-    {
-        // 高光收一点：夜间场景里 1.10/0.85 会把轮毂、饰条烧成纯白圆盘。
-        s.power = 88.0;  s.specular = 0.78; s.metalness = 0.88;
-        s.diffuse = 0.82; s.env = 0.58;
-    }
-    else if (material < 4.5)     // 玻璃
-    {
-        s.power = 120.0; s.specular = 0.85; s.metalness = 0.0;
-        s.diffuse = 0.16; s.env = 0.42;
-    }
-    else if (material < 5.5)     // 塑料
-    {
-        s.power = 44.0;  s.specular = 0.30; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.18;
-    }
-    else if (material < 6.5)     // 纸板
-    {
-        s.power = 6.0;   s.specular = 0.01; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.03;
-    }
-    else if (material < 7.5)     // 布料
-    {
-        s.power = 5.0;   s.specular = 0.015; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.04;
-    }
-    else if (material < 8.5)     // 陶瓷/搪瓷
-    {
-        s.power = 64.0;  s.specular = 0.48; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.20;
-    }
-    else if (material < 9.5)     // 橡胶/沥青
-    {
-        s.power = 6.0;   s.specular = 0.02; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.03;
-    }
-    else if (material < 10.5)    // 液体/积水
-    {
-        // 积水是一层薄膜：保留大部分底色（否则会变成一块黑洞），
-        // 再用锐利高光与环境反射表现“湿”。
-        s.power = 260.0; s.specular = 1.50; s.metalness = 0.0;
-        s.diffuse = 0.72; s.env = 0.62;
-    }
-    else if (material < 11.5)    // 自发光
-    {
-        s.power = 10.0;  s.specular = 0.05; s.metalness = 0.0;
-        s.diffuse = 1.00; s.env = 0.05;
-    }
-    else                         // 镀膜玻璃（车窗）
-    {
-        s.power = 180.0; s.specular = 0.95; s.metalness = 0.0;
-        s.diffuse = 0.30; s.env = 0.10;
-    }
+    s.power = a.x;
+    s.specular = a.y;
+    s.metalness = a.z;
+    s.diffuse = a.w;
+    s.env = uMaterialB[index].x;
     return s;
 }
-
 float4 PSMain(VSOutput input) : SV_TARGET
 {
     float3 N = normalize(input.normal);
@@ -908,6 +856,17 @@ struct ObjectConstants {
     float emission[4];
 };
 
+/**
+ * @brief 材质常量缓冲：与 HLSL 的 `MaterialCB` 对齐。
+ *
+ * `a` 对应 `uMaterialA`（高光锐度 / 高光强度 / 金属感 / 漫反射比例），
+ * `b` 对应 `uMaterialB`（x 为环境反射强度）。
+ */
+struct MaterialConstants {
+    float a[MAX_SURFACE_MATERIALS][4];
+    float b[MAX_SURFACE_MATERIALS][4];
+};
+
 struct PostConstants {
     float resolution[4];
     float params[4];
@@ -1119,6 +1078,12 @@ bool RenderDevice::CreateShaders()
                                       m_objectCB.GetAddressOf()))) {
         return false;
     }
+    cbDesc.ByteWidth = sizeof(MaterialConstants);
+    if (FAILED(m_device->CreateBuffer(&cbDesc, nullptr,
+                                      m_materialCB.GetAddressOf()))) {
+        return false;
+    }
+    m_materialDirty = true;
 
     ComPtr<ID3DBlob> postVS;
     ComPtr<ID3DBlob> postPS;
@@ -1464,8 +1429,40 @@ void RenderDevice::BeginOverlay()
     m_currentTarget = nullptr;
 }
 
+void RenderDevice::SetMaterialTable(const MaterialTable& table)
+{
+    m_materials = table;
+    m_materialDirty = true;
+}
+
+void RenderDevice::UploadMaterials()
+{
+    if (m_materialCB == nullptr) {
+        return;
+    }
+    MaterialConstants constants = {};
+    for (int i = 0; i < MAX_SURFACE_MATERIALS; ++i) {
+        const SurfaceMaterialDef& def = m_materials.At(i);
+        constants.a[i][0] = def.power;
+        constants.a[i][1] = def.specular;
+        constants.a[i][2] = def.metalness;
+        constants.a[i][3] = def.diffuse;
+        constants.b[i][0] = def.env;
+    }
+    D3D11_MAPPED_SUBRESOURCE mapped = {};
+    if (SUCCEEDED(m_context->Map(m_materialCB.Get(), 0,
+                                 D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+        std::memcpy(mapped.pData, &constants, sizeof(constants));
+        m_context->Unmap(m_materialCB.Get(), 0);
+    }
+    m_materialDirty = false;
+}
+
 void RenderDevice::BeginScene3D(const SceneFrame& frame)
 {
+    if (m_materialDirty) {
+        UploadMaterials();
+    }
     m_frame = frame;
     RenderTarget& target = m_currentTarget != nullptr ? *m_currentTarget
                                                       : m_internal;
@@ -1529,6 +1526,11 @@ void RenderDevice::BeginScene3D(const SceneFrame& frame)
     ID3D11Buffer* objectBuffer = m_objectCB.Get();
     m_context->VSSetConstantBuffers(1, 1, &objectBuffer);
     m_context->PSSetConstantBuffers(1, 1, &objectBuffer);
+    // b2 是材质表：只有像素着色器需要它（按顶点 material 编号查表）。
+    if (m_materialCB != nullptr) {
+        ID3D11Buffer* materialBuffer = m_materialCB.Get();
+        m_context->PSSetConstantBuffers(2, 1, &materialBuffer);
+    }
 
     ID3D11SamplerState* sampler = m_pointSampler.Get();
     m_context->PSSetSamplers(0, 1, &sampler);

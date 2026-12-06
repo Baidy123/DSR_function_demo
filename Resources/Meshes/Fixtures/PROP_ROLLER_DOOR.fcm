@@ -1,0 +1,20 @@
+# PROP_ROLLER_DOOR - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_ROLLER_DOOR
+part body pivot 0 0 0
+mat 0x3A4046
+pattern 3
+surface metal
+box 0 2.0 0 5.0 4.0 0.16
+mat 0x8A7430
+pattern 0
+surface plastic
+box 0 1.1 0.1 4.6 0.12 0.02
+box 0 2.1 0.1 4.6 0.12 0.02
+mat 0x22262A
+pattern 3
+surface metal
+box 0 4.12 0 5.2 0.2 0.24
+endpart
+endmesh

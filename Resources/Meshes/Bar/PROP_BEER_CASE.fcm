@@ -1,0 +1,21 @@
+# PROP_BEER_CASE - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_BEER_CASE
+part body pivot 0 0 0
+mat 0x7A3A2A
+pattern 0
+surface plastic
+box 0 0.14 0 0.5 0.28 0.36
+mat 0x8A4A34
+pattern 0
+surface plastic
+box 0 0.28 0 0.52 0.02 0.38
+mat 0x3A5C56
+pattern 9
+surface glass
+cyl -0.14 0.3 0 0.04 0.04 0.22 8
+cyl 0.0 0.3 0.1 0.04 0.04 0.22 8
+cyl 0.16 0.3 -0.06 0.04 0.04 0.22 8
+endpart
+endmesh

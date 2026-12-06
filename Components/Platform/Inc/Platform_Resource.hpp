@@ -16,6 +16,14 @@ namespace fc {
 bool LoadEmbeddedResource(const wchar_t* name, std::vector<uint8_t>& data);
 
 /**
+ * @brief 按数字 ID 读取 RCDATA 资源（对应 `Resources.rc` 的 `1 RCDATA "..."`）。
+ * @param [IN] id 资源 ID（从 1 开始）。
+ * @param [OUT] data 输出字节数组；找不到时清空。
+ * @return 存在且读取成功返回 true。
+ */
+bool LoadEmbeddedResource(int id, std::vector<uint8_t>& data);
+
+/**
  * @brief 从文件读取全部字节。
  * @param [IN] path 文件路径（UTF-8，可为相对路径）。
  * @param [OUT] data 输出字节数组；失败时清空。

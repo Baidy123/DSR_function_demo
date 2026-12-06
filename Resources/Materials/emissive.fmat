@@ -1,0 +1,10 @@
+# emissive - 自发光
+# 参数被着色器的自发光分支覆盖（pattern 14 或 material 11 时叠加 albedo * 0.85），
+# 这里只保留一组中性值，保证索引存在且不会算出异常高光。
+material emissive
+index 11
+power 10
+specular 0.05
+metalness 0
+diffuse 1.00
+env 0.05

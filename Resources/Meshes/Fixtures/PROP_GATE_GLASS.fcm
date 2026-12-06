@@ -1,0 +1,22 @@
+# PROP_GATE_GLASS - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_GATE_GLASS
+part body pivot 0 0 0
+# 仓库高窗：竖向窗棂 + 玻璃。
+mat 0x8FB4C0
+pattern 9
+surface glass
+uvscale 0.6
+quad -0.7 -0.5 0 0.7 -0.5 0 0.7 0.5 0 -0.7 0.5 0
+mat 0x2E343C
+pattern 16
+surface metal
+uvscale 1.6
+box 0 0.5 0 0.72 0.03 0.04
+box 0 -0.5 0 0.72 0.03 0.04
+box 0.7 0 0 0.03 0.5 0.04
+box -0.7 0 0 0.03 0.5 0.04
+box 0 0 0.02 0.03 1.0 0.03
+endpart
+endmesh

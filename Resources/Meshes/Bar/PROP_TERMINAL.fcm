@@ -1,0 +1,28 @@
+# PROP_TERMINAL - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_TERMINAL
+part body pivot 0 0 0
+mat 0x2A2620
+pattern 3
+surface metal
+box 0 0.65 0 0.9 1.3 0.5
+mat 0x151A1A
+pattern 9
+surface glass
+box 0 0.95 0.26 0.7 0.5 0.02
+mat 0x39E0D0
+pattern 14
+surface emissive
+box 0 1.0 0.28 0.5 0.3 0.01
+box 0 0.9 0.28 0.4 0.02 0.01
+mat 0x8C6A34
+pattern 3
+surface metal
+box 0 1.32 0 0.94 0.06 0.54
+mat 0x3A3630
+pattern 3
+surface metal
+box 0 0.08 0 0.96 0.16 0.56
+endpart
+endmesh

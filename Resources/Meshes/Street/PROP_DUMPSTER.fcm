@@ -1,0 +1,19 @@
+# PROP_DUMPSTER - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_DUMPSTER
+part body pivot 0 0 0
+mat 0x2E4A3A
+pattern 3
+surface metal
+box 0 0.55 0 1.5 1.1 0.9
+mat 0x253C30
+pattern 3
+surface metal
+box 0 1.14 0 1.55 0.08 0.94
+mat 0x1A1E1C
+pattern 13
+surface rubber
+box 0 0.06 0 1.4 0.12 0.8
+endpart
+endmesh

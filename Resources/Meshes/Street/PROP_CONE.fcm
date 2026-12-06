@@ -1,0 +1,19 @@
+# PROP_CONE - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_CONE
+part body pivot 0 0 0
+mat 0xC85A1E
+pattern 0
+surface plastic
+cone 0 0.03 0 0.22 0.6 10
+mat 0xE8E2D6
+pattern 0
+surface plastic
+cyl 0 0.28 0 0.13 0.11 0.08 10
+mat 0x2A2A2A
+pattern 13
+surface rubber
+box 0 0.015 0 0.4 0.03 0.4
+endpart
+endmesh

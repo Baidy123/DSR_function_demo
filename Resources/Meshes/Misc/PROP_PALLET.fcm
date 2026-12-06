@@ -1,0 +1,17 @@
+# PROP_PALLET - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_PALLET
+part body pivot 0 0 0
+mat 0x6A4E32
+pattern 2
+surface wood
+box 0 0.08 0 1.6 0.16 1.2
+mat 0x4A3624
+pattern 2
+surface wood
+box 0 0.02 0 1.6 0.04 0.12
+box 0 0.02 0.5 1.6 0.04 0.12
+box 0 0.02 -0.5 1.6 0.04 0.12
+endpart
+endmesh

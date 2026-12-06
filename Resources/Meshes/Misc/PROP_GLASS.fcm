@@ -1,0 +1,15 @@
+# PROP_GLASS - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_GLASS
+part body pivot 0 0 0
+mat 0x9AB6BE
+pattern 9
+surface glass
+cyl 0 0 0 0.04 0.055 0.1 8
+mat 0xC9AE84
+pattern 9
+surface glass
+cyl 0 0.1 0 0.055 0.045 0.03 8
+endpart
+endmesh

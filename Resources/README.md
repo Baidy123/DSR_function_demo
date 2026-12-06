@@ -11,18 +11,26 @@
 
 ```text
 Resources/
-├─ Meshes/
-│  └─ Props/
-│     ├─ common.fcm      # 通用件：门框、灯、积水、纸箱、油布、软管等
-│     ├─ street.fcm      # 街道道具：霓虹招牌、车、垃圾桶、路灯、锥桶…
-│     ├─ bar.fcm         # 酒馆道具：吧台、卡座、酒架、龙头、冰箱、啤酒桶…
-│     └─ harbor.fcm      # 仓库道具：集装箱、托盘、油桶、叉车、货架、警示栏…
-├─ Resources.rc          # 把四个 .fcm 以 RCDATA 嵌入 exe
-└─ README.md             # 本文件
+├─ Meshes/                  # 网格模型：一个文件一个完整模型，按用途分类
+│  ├─ Bar/                  # 酒馆内元素：卡座、酒桌、酒柜、酒架、龙头、收银机…
+│  ├─ Street/               # 街道：汽车、路灯、穿虹招牌、垃圾桶、锥桶、售货机…
+│  ├─ Harbor/               # 铁港仓库：集装箱、叉车、货物、货架、油桶、工作台…
+│  ├─ Misc/                 # 通用杂物：纸箱、木箱、塑料箱、托盘、油布、瓶、酒桶…
+│  └─ Fixtures/             # 建筑构件与家具：门框、卷帘门、窗、灯具、管线、椅子…
+├─ Materials/               # 材质描述：一个材质一个 .fmat 文件
+│  ├─ plaster.fmat          # 灰泥 / 混凝土
+│  ├─ wood.fmat             # 木材
+│  └─ …（共 13 个）
+├─ Resources.rc             # 资产清单：把每个 .fcm / .fmat 以 RCDATA 嵌入 exe
+└─ README.md                # 本文件
 ```
 
-构建关联：根 `Makefile` 的资源规则把 `Resources/Meshes/Props/*.fcm` 作为依赖，
-因此**改动任何 `.fcm` 后重新 `make` 即可生效**，不需要改代码。
+命名约定：网格文件名就是网格名（`PROP_CAR.fcm` 内部只有 `mesh PROP_CAR`），
+材质文件名就是材质名（`wood.fmat` 内部是 `material wood`）。
+
+构建关联：根 `Makefile` 把 `Resources/Meshes/**/*.fcm` 作为 `Resources.rc` 的依赖，
+**改动任何 `.fcm` / `.fmat` 后重新 `make` 即可生效**，不需要改代码；
+但新增文件必须同步登记到 `Resources.rc`（R-BUILD-002）。
 
 ---
 
@@ -109,7 +117,19 @@ endmesh
 
 ## 5. 表面材质（`surface`）
 
-材质决定高光宽度、强度与金属感，编号对应 `SurfaceMaterial`：
+材质**不再写死在着色器里**：每个材质是 `Materials/<名称>.fmat` 这样的文本文件，
+由 `RenderDevice::SetMaterialTable` 上传到像素着色器的 b2 常量缓冲。
+改高光/反射只需要改文件，不需要改代码。
+
+```text
+material wood          # 材质名，与 .fcm 里的 `surface wood` 对应
+index 1                # 编号，必须与 SurfaceMaterial 枚举一致
+power 18               # 高光锐度（Blinn-Phong 指数）
+specular 0.08          # 高光强度
+metalness 0            # 金属感：高光向 albedo 染色
+diffuse 1.00           # 漫反射比例
+env 0.05               # 环境反射强度
+```
 
 | 名称 | 编号 | 表现 |
 | --- | --- | --- |
@@ -117,15 +137,19 @@ endmesh
 | `wood` | 1 | 低高光，带一点清漆 |
 | `metal` | 2 | 哑光金属，反射偏灰 |
 | `polished` | 3 | 抛光金属，窄而亮的强高光 |
-| `glass` | 4 | 低漫反射 + 强菲涅尔，走透明队列 |
+| `glass` | 4 | 低漫反射 + 强菲涅尔，走透明队列（alpha 0.10–0.48） |
 | `plastic` | 5 | 中等高光，纯介质反射 |
 | `cardboard` | 6 | 极低高光 |
-| `cloth` | 7 | 几乎无高光 |
+| `fabric` | 7 | 几乎无高光 |
 | `ceramic` | 8 | 宽高光（搪瓷灯罩、瓷杯） |
 | `rubber` | 9 | 微粗糙 |
 | `liquid` | 10 | 镜面反射（积水） |
 | `emissive` | 11 | 自发光表面 |
-| `tint` | 12 | 镀膜玻璃（车窗）：底色极暗，只有窄高光 |
+| `tinted` | 12 | 镀膜玻璃（车窗/橱窗）：底色深、反射弱（alpha 0.16–0.60） |
+
+别名（`.fcm` 里可以这么写）：`concrete`→plaster、`steel`→metal、`chrome`/`brass`→polished、
+`paper`→cardboard、`cloth`→fabric、`enamel`→ceramic、`asphalt`→rubber、`water`→liquid、
+`lamp`→emissive、`tint`→tinted。别名表在 `Render_Materials.cpp::ResolveMaterialIndex`。
 
 玻璃类道具在 `World_Scenes` 中以 `transparent = true` 注册，渲染器会把它排到
 不透明几何之后绘制，并关闭深度写入，因此能透过玻璃看到室内。
@@ -134,18 +158,29 @@ endmesh
 
 ## 6. 当前资产清单
 
-| 文件 | 主要内容 |
-| --- | --- |
-| `common.fcm` | 门框、吊灯、壁灯、积水、纸箱、木箱、油布、软管、消防栓、塑料箱 |
-| `street.fcm` | 霓虹招牌、汽车、垃圾桶、路灯、锥桶、自动售货机、垃圾桶、店铺招牌 |
-| `bar.fcm` | 吧台、卡座、酒架、酒瓶架、龙头、收银机、酒杯、烟灰缸、冰箱、水槽、啤酒桶 |
-| `harbor.fcm` | 集装箱、托盘、货物、油桶、货架、警示栏、线轴、吊钩、工作台、纸板堆 |
+| 目录 | 模型数 | 主要内容 |
+| --- | --- | --- |
+| `Meshes/Bar/` | 18 | 吧台柜、酒架、酒瓶架、卡座、酒桌、吧凳、点唱机、龙头、收银机、冰箱、水槽、啤酒箱、酒杯（吊灯/壁灯/吊扇/地毯/海报/音箱/终端） |
+| `Meshes/Street/` | 10 | 汽车、垃圾桶、路灯、霓虹招牌、售货机、锥桶、路桩、店铺招牌、垃圾箱、街边纸箱堆 |
+| `Meshes/Harbor/` | 10 | 集装箱、叉车、任务货物、油桶、货架、警戒栏、线缆盘、吊钩、工作台、纸板堆 |
+| `Meshes/Misc/` | 17 | 纸箱 A/B/C、通用纸箱、木箱大小、塑料箱、托盘、酒桶、啤酒桶、酒瓶、酒杯、烟灰缸、油布、零件、积水、酒箱 |
+| `Meshes/Fixtures/` | 17 | 门框、卷帘门、窗框/玻璃/窗内景、窗栅、空调、管线、消防器、植物、菜单板/标识板、衣帽架、台灯、吊灯、椅子 |
+| `Materials/` | 13 | `plaster`、`wood`、`metal`、`polished`、`glass`、`plastic`、`cardboard`、`fabric`、`ceramic`、`rubber`、`liquid`、`emissive`、`tinted` |
 
-新增道具的流程：
+新增模型的流程：
 
-1. 在对应的 `.fcm` 里追加 `mesh PROP_XXX ... endmesh`；
-2. 在 `Components/World/Src/World_Scenes.cpp` 里用 `Prop("PROP_XXX", ...)` 放置；
-3. 重新 `make`；如需肉眼检查，用 `Tools/OffscreenTest` 截对应场景的图。
+1. 在对应类别目录下新建 `<PROP_NAME>.fcm`，只写一个 `mesh ... endmesh`；
+2. 在 `Resources.rc` 里追加一行数字 ID（网格从 1 起连续编号，见该文件头部说明）；
+3. 在 `Components/World/Src/World_Scenes.cpp` 里用 `Prop("PROP_NAME", ...)` 放置；
+4. 重新 `make`，并跑 `OffscreenTest --meshaudit` 确认整体连通、贴地、材质名可识别。
+
+新增材质的流程：
+
+1. 在 `Materials/` 下新建 `<name>.fmat`（`material` / `index` / `power` / `specular` /
+   `metalness` / `diffuse` / `env`）；
+2. 在 `Shared_Types.hpp` 的 `SurfaceMaterial` 里加同名枚举（编号必须一致）；
+3. 在 `Render_Materials.cpp` 的 `ResolveMaterialIndex` 里登记名称（可带别名）；
+4. 在 `Resources.rc` 里追加一行（材质从 1001 起连续编号）。
 
 ---
 
@@ -156,6 +191,8 @@ endmesh
 2. 文件名与网格名使用 ASCII 大写 + 下划线，例如 `PROP_BOTTLE_RACK`。
 3. 文本文件统一 **UTF-8（无 BOM）+ LF**，由 `.gitattributes` 锁定。
 4. 不写机器绝对路径、用户名或密钥。
-5. 新增图案或材质时必须同步更新：`Shared_Types.hpp` 枚举、着色器实现、
-   本文件第 4/5 节的表格。
+5. 新增图案或材质时必须同步更新：`Shared_Types.hpp` 枚举、`Materials/<名称>.fmat`、
+   `Render_Materials.cpp` 的名称表、`Resources.rc` 的 ID，以及本文件第 4/5 节的表格。
 6. 造型优先“少面 + 明确色块”；单个道具建议不超过 200 个三角形。
+7. **一个 `.fcm` 只放一个模型整体**：文件名与 `mesh` 名一致，按用途放进
+   `Bar/`、`Street/`、`Harbor/`、`Misc/`、`Fixtures/` 之一；不要在一个文件里堆多个模型。

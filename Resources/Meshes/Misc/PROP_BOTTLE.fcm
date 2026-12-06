@@ -1,0 +1,23 @@
+# PROP_BOTTLE - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_BOTTLE
+part body pivot 0 0 0
+mat 0x2E4A44
+pattern 9
+surface glass
+cyl 0 0 0 0.055 0.05 0.16 8
+mat 0x3A5C56
+pattern 9
+surface glass
+cyl 0 0.16 0 0.022 0.02 0.09 8
+mat 0xC9A24A
+pattern 8
+surface paper
+cyl 0 0.14 0 0.056 0.052 0.04 8
+mat 0x8A3A2A
+pattern 0
+surface chrome
+cyl 0 0.25 0 0.024 0.024 0.02 8
+endpart
+endmesh

@@ -1,0 +1,31 @@
+# PROP_DRUM - Harbor
+# Split from the old Props/harbor.fcm bundle; one model per file.
+
+mesh PROP_DRUM
+part body pivot 0 0 0
+# 金属油桶：桶身钣金拼缝 + 两道加强筋 + 顶盖。
+mat 0x2E5E4A
+pattern 16
+surface metal
+uvscale 1.6
+cyl 0 0 0 0.29 0.29 0.84 14
+mat 0x264E3E
+pattern 16
+surface metal
+uvscale 1.6
+cyl 0 0.22 0 0.302 0.302 0.06 14
+cyl 0 0.58 0 0.302 0.302 0.06 14
+# 顶盖：半径略小且上移，避免与桶身顶面共面。
+cyl 0 0.845 0 0.288 0.29 0.045 14
+mat 0xC9B24A
+pattern 8
+surface paper
+uvscale 2.0
+box 0 0.44 0.295 0.24 0.16 0.01
+mat 0x8A2020
+pattern 4
+surface metal
+uvscale 2.0
+box 0.14 0.82 0.24 0.1 0.12 0.06
+endpart
+endmesh

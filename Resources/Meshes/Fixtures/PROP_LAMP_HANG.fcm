@@ -1,0 +1,23 @@
+# PROP_LAMP_HANG - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_LAMP_HANG
+part body pivot 0 0 0
+mat 0x1A1C1E
+pattern 3
+surface metal
+cyl 0 0 0 0.02 0.02 0.32 6
+mat 0x2A2C2E
+pattern 3
+surface metal
+cyl 0 0.32 0 0.26 0.09 0.18 10
+mat 0xFFC178
+pattern 14
+surface emissive
+cyl 0 0.5 0 0.08 0.08 0.02 8
+mat 0x3A3C3E
+pattern 3
+surface metal
+cyl 0 0.52 0 0.1 0.1 0.04 8
+endpart
+endmesh

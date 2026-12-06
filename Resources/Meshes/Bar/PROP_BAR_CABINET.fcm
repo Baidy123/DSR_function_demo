@@ -1,0 +1,58 @@
+# PROP_BAR_CABINET - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_BAR_CABINET
+part body pivot 0 0 0
+# 吧台后矮柜：柜体 0.90 × 0.80 × 0.56，台面压在柜顶，柜门贴在柜体正面。
+# 旧版柜体只有 0.42 高、0.28 深，台面、柜门、酒杯全都飘在外面。
+mat 0x3A2A1E
+pattern 2
+surface wood
+uvscale 1.6
+box 0 0.42 0 0.90 0.80 0.56
+# 台面（深色石材，稍外挑 2 cm）
+mat 0x24282D
+pattern 0
+surface polished
+uvscale 1.6
+box 0 0.845 0 0.96 0.05 0.62
+# 柜门：门框 + 深色玻璃芯（贴在柜体正面 z=0.28）
+mat 0x4A3826
+pattern 2
+surface wood
+uvscale 1.8
+box -0.44 0.42 0.283 0.40 0.66 0.012
+box 0.44 0.42 0.283 0.40 0.66 0.012
+mat 0x1B2A31
+pattern 9
+surface glass
+uvscale 1.0
+box -0.44 0.44 0.290 0.34 0.54 0.006
+box 0.44 0.44 0.290 0.34 0.54 0.006
+# 门把手
+mat 0x9AA5B0
+pattern 28
+surface chrome
+uvscale 3.0
+box -0.09 0.44 0.296 0.016 0.06 0.014
+box 0.09 0.44 0.296 0.016 0.06 0.014
+# 柜脚踢脚
+mat 0x1E1611
+pattern 0
+surface rubber
+uvscale 2.0
+box 0 0.04 0 0.86 0.08 0.52
+# 台面上的酒杯与酒瓶
+mat 0xBFD0CE
+pattern 0
+surface glass
+uvscale 2.0
+cyl 0.55 0.87 0.06 0.045 0.05 0.10 8
+mat 0x2E4A2C
+pattern 0
+surface glass
+uvscale 2.0
+cyl -0.40 0.87 -0.05 0.045 0.018 0.24 8
+cyl 0.30 0.87 0.10 0.040 0.016 0.20 8
+endpart
+endmesh

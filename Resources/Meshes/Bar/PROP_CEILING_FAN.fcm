@@ -1,0 +1,28 @@
+# PROP_CEILING_FAN - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_CEILING_FAN
+part body pivot 0 0 0
+# 吊扇：原点在天花板。吊杆从 0 向下到 −0.42，电机外壳接在吊杆下端，
+# 四片扇叶从电机壳伸出去（根部落在外壳上），灯泡挂在电机下方。
+mat 0x1E1A18
+pattern 3
+surface metal
+cyl 0 -0.40 0 0.03 0.03 0.64 6
+mat 0x2A2622
+pattern 3
+surface metal
+cyl 0 -0.52 0 0.14 0.14 0.16 10
+mat 0x3A3632
+pattern 2
+surface wood
+box 0.42 -0.50 0 0.60 0.02 0.10
+box -0.42 -0.50 0 0.60 0.02 0.10
+box 0 -0.50 0.42 0.10 0.02 0.60
+box 0 -0.50 -0.42 0.10 0.02 0.60
+mat 0xFFC46B
+pattern 14
+surface emissive
+sphere 0 -0.62 0 0.07 8 5
+endpart
+endmesh

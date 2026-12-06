@@ -1,0 +1,23 @@
+# PROP_KEG - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_KEG
+part body pivot 0 0 0
+mat 0x8A8F94
+pattern 3
+surface metal
+cyl 0 0.03 0 0.2 0.22 0.5 12
+mat 0x6E7378
+pattern 3
+surface metal
+cyl 0 0.52 0 0.22 0.16 0.05 12
+mat 0xB0B6BB
+pattern 3
+surface chrome
+cyl 0 0.57 0 0.05 0.05 0.06 8
+mat 0x3A3E42
+pattern 0
+surface rubber
+cyl 0 0 0 0.19 0.19 0.03 12
+endpart
+endmesh

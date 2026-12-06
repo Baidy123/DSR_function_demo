@@ -1,0 +1,17 @@
+# PROP_PLANT - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_PLANT
+part body pivot 0 0 0
+mat 0x3A2A22
+pattern 2
+surface ceramic
+cyl 0 0 0 0.16 0.19 0.28 10
+mat 0x24301F
+pattern 5
+surface cloth
+box 0 0.42 0 0.34 0.28 0.3
+box 0.1 0.56 0.06 0.2 0.2 0.18
+box -0.12 0.5 -0.04 0.18 0.24 0.2
+endpart
+endmesh

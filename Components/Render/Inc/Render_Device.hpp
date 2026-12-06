@@ -1,6 +1,7 @@
 #ifndef __RENDER_DEVICE_HPP__
 #define __RENDER_DEVICE_HPP__
 
+#include "Render_Materials.hpp"
 #include "Render_Mesh.hpp"
 #include "Render_SpriteBatch.hpp"
 #include "Render_Texture.hpp"
@@ -132,6 +133,18 @@ public:
 
     /** @brief 是否处于截图模式。 */
     bool CaptureMode() const { return m_capturing; }
+
+    /**
+     * @brief 设置表面材质表（来自 `Resources/Materials/` 下的 `.fmat` 文件）。
+     *
+     * 材质参数不再写死在着色器里：这里把解析结果上传到 b2 常量缓冲，
+     * 像素着色器按顶点的 `material` 编号查表。传入表里未定义的槽会保留默认值。
+     * @param [IN] table 材质表。
+     */
+    void SetMaterialTable(const MaterialTable& table);
+
+    /** @brief 当前生效的材质表。 */
+    const MaterialTable& Materials() const { return m_materials; }
 
     /**
      * @brief 结束 3D 场景绘制（恢复 2D 状态）。
@@ -289,6 +302,13 @@ public:
     bool IsReady() const { return m_device != nullptr; }
 
 private:
+    /**
+     * @brief 把材质表上传到 b2 常量缓冲。
+     *
+     * 材质在运行期不会变化，因此只在 `SetMaterialTable` 置脏后上传一次，
+     * 不必每帧重传。
+     */
+    void UploadMaterials();
     bool CreateShaders();
     bool CreateStates();
     bool CreateInternalTargets();
@@ -321,6 +341,9 @@ private:
     ComPtr<ID3D11InputLayout> m_sceneLayout;
     ComPtr<ID3D11Buffer> m_frameCB;
     ComPtr<ID3D11Buffer> m_objectCB;
+    ComPtr<ID3D11Buffer> m_materialCB;
+    MaterialTable m_materials = DefaultMaterialTable();
+    bool m_materialDirty = true;
 
     ComPtr<ID3D11VertexShader> m_postVS;
     ComPtr<ID3D11PixelShader> m_postPS;

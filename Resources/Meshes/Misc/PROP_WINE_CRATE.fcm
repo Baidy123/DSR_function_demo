@@ -1,0 +1,21 @@
+# PROP_WINE_CRATE - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_WINE_CRATE
+part body pivot 0 0 0
+mat 0x5E4630
+pattern 2
+surface wood
+box 0 0.2 0 0.6 0.4 0.4
+mat 0x7A5A38
+pattern 2
+surface wood
+box 0 0.41 0 0.62 0.03 0.42
+mat 0x2A3A34
+pattern 9
+surface glass
+cyl 0 0.43 0.1 0.035 0.035 0.26 8
+cyl 0 0.43 -0.1 0.035 0.035 0.26 8
+cyl 0.18 0.43 0 0.035 0.035 0.26 8
+endpart
+endmesh

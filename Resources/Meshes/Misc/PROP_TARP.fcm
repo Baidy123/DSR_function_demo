@@ -1,0 +1,19 @@
+# PROP_TARP - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_TARP
+part body pivot 0 0 0
+mat 0x2F3A33
+pattern 5
+surface cloth
+box 0 0.08 0 0.9 0.16 0.7
+mat 0x3A473E
+pattern 5
+surface cloth
+box 0.05 0.19 0.02 0.7 0.1 0.55
+mat 0x25302A
+pattern 5
+surface cloth
+box -0.1 0.05 0.3 0.5 0.1 0.2
+endpart
+endmesh

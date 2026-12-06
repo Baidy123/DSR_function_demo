@@ -1,0 +1,26 @@
+# PROP_CRANE_HOOK - Harbor
+# Split from the old Props/harbor.fcm bundle; one model per file.
+
+mesh PROP_CRANE_HOOK
+part body pivot 0 0 0
+# 行车吊钩：原点挂在吊车横梁上，整体向下垂。
+# 横梁卡座 → 配重块 → 钢索 → 吊钩本体，每一段都与上一段重叠，不是四块浮空件。
+mat 0x8A7430
+pattern 4
+surface metal
+box 0 -0.06 0 0.12 0.12 0.12
+mat 0x6E7478
+pattern 3
+surface metal
+box 0 -0.18 0 0.42 0.10 0.42
+cyl 0 -1.30 0 0.022 0.022 1.14 6
+mat 0x9AA0A4
+pattern 3
+surface chrome
+box 0 -1.38 0 0.18 0.18 0.10
+# 钩身：短柱 + 一段斜柱 + 上翘的钩尖
+cyl 0 -1.72 0 0.035 0.030 0.24 6
+box 0.09 -1.66 0 0.20 0.030 0.06 24
+box 0.20 -1.58 0 0.030 0.20 0.06
+endpart
+endmesh

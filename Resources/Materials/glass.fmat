@@ -1,0 +1,9 @@
+# glass - 透明玻璃
+# 低漫反射 + 强菲涅尔；alpha 由着色器按菲涅尔插值（0.10-0.48），走透明队列。
+material glass
+index 4
+power 120
+specular 0.85
+metalness 0
+diffuse 0.16
+env 0.42

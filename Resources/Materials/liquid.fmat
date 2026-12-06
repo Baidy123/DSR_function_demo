@@ -1,0 +1,10 @@
+# liquid - 液体 / 积水
+# 一层薄膜：保留大部分底色（否则会变成一块黑洞），
+# 再用极锐利的高光与环境反射表现“湿”。
+material liquid
+index 10
+power 260
+specular 1.50
+metalness 0
+diffuse 0.72
+env 0.62

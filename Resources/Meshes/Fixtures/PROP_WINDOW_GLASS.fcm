@@ -1,0 +1,16 @@
+# PROP_WINDOW_GLASS - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_WINDOW_GLASS
+part body pivot 0 0 0
+# 酒馆临街玻璃：双面薄板，走透明队列。
+# 用镀膜玻璃（材质 12，env 0.10）：普通玻璃的 0.90 环境反射会在斜看时
+# 把整块窗洗成一片灰蒙，里面再亮的场景也看不清。
+mat 0x1A2630
+pattern 9
+surface tint
+uvscale 0.5
+quad -1.2 -0.75 0 1.2 -0.75 0 1.2 0.75 0 -1.2 0.75 0
+quad -1.2 -0.75 0 -1.2 0.75 0 1.2 0.75 0 1.2 -0.75 0
+endpart
+endmesh

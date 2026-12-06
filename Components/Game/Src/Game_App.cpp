@@ -48,7 +48,7 @@ GameApp::~GameApp()
 
 bool GameApp::Initialize(HWND hwnd, int width, int height,
                          const std::string& meshLibraryText, bool muted,
-                         bool animateBoot)
+                         bool animateBoot, const std::string& materialText)
 {
     m_muted = muted;
     m_booting = animateBoot;
@@ -58,6 +58,7 @@ bool GameApp::Initialize(HWND hwnd, int width, int height,
     m_bootProgress = 0.0f;
     m_bootFade = 0.0f;
     m_pendingMeshText = meshLibraryText;
+    m_pendingMaterialText = materialText;
 
     if (!m_device.Initialize(hwnd, width, height)) {
         return false;
@@ -84,6 +85,20 @@ bool GameApp::Initialize(HWND hwnd, int width, int height,
     return true;
 }
 
+void GameApp::ApplyMaterialText()
+{
+    // 材质文件缺失或为空时保留内置默认表：画面不会因为少一个 .fmat 就变黑。
+    if (m_pendingMaterialText.empty()) {
+        m_device.SetMaterialTable(DefaultMaterialTable());
+        LogInfo("Material table: built-in defaults");
+        return;
+    }
+    int parsed = 0;
+    const MaterialTable table = ParseMaterialText(m_pendingMaterialText, &parsed);
+    m_device.SetMaterialTable(table);
+    LogInfo("Material table parsed: %d materials", parsed);
+}
+
 void GameApp::FinishBoot()
 {
     // 依次完成全部初始化步骤；无头工具与截图模式下一次性跑完。
@@ -94,6 +109,7 @@ void GameApp::FinishBoot()
         case 0: {
             const int meshCount = m_meshes.AddText(m_pendingMeshText);
             LogInfo("Mesh library parsed: %d meshes", meshCount);
+            ApplyMaterialText();
             break;
         }
         case 1:
@@ -120,6 +136,7 @@ void GameApp::FinishBoot()
         }
     }
     m_pendingMeshText.clear();
+    m_pendingMaterialText.clear();
     m_bootProgress = 1.0f;
     LogInfo("GameApp initialized");
 }
@@ -155,6 +172,7 @@ void GameApp::UpdateBoot(float dt)
     case 0: {
         const int meshCount = m_meshes.AddText(m_pendingMeshText);
         LogInfo("Mesh library parsed: %d meshes", meshCount);
+        ApplyMaterialText();
         break;
     }
     case 1:

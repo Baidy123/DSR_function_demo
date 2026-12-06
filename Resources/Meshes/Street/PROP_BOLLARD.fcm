@@ -1,0 +1,15 @@
+# PROP_BOLLARD - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_BOLLARD
+part body pivot 0 0 0
+mat 0x3A4046
+pattern 3
+surface metal
+cyl 0 0 0 0.09 0.08 0.85 8
+mat 0x8A7430
+pattern 0
+surface plastic
+cyl 0 0.72 0 0.085 0.085 0.1 8
+endpart
+endmesh

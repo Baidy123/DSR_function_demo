@@ -1,0 +1,28 @@
+# PROP_REGISTER - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_REGISTER
+part body pivot 0 0 0
+# 收银机：底座贴台面（y=0），机身、按键台、屏幕、票据槽层层压住。
+mat 0x2E2A24
+pattern 3
+surface metal
+box 0 0.09 0 0.42 0.18 0.34
+mat 0x3A3630
+pattern 3
+surface metal
+box 0 0.20 0.06 0.40 0.04 0.30
+mat 0x141A18
+pattern 0
+surface plastic
+box 0 0.32 -0.02 0.34 0.20 0.06
+mat 0x39E0D0
+pattern 14
+surface emissive
+box 0 0.34 -0.05 0.26 0.12 0.01
+mat 0x8C6A34
+pattern 3
+surface metal
+box 0.02 0.24 0.16 0.30 0.02 0.12
+endpart
+endmesh

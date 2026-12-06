@@ -1,0 +1,27 @@
+# PROP_STOOL - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_STOOL
+part body pivot 0 0 0
+mat 0x3A2A1E
+pattern 2
+surface wood
+box 0 0.72 0 0.46 0.06 0.46
+mat 0x8C6F52
+pattern 5
+surface cloth
+box 0 0.78 0 0.44 0.06 0.44
+mat 0x2A2118
+pattern 2
+surface wood
+box 0 0.36 0 0.07 0.72 0.07
+mat 0x3A3E42
+pattern 3
+surface metal
+cyl 0 0.02 0 0.22 0.18 0.05 8
+mat 0x6A6E72
+pattern 3
+surface chrome
+box 0 0.22 0 0.3 0.03 0.3
+endpart
+endmesh

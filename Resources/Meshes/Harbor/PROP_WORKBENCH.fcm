@@ -1,0 +1,47 @@
+# PROP_WORKBENCH - Harbor
+# Split from the old Props/harbor.fcm bundle; one model per file.
+
+mesh PROP_WORKBENCH
+part body pivot 0 0 0
+# 工作台：3.4 × 1.5 台面 + 四条落地腿 + 台面下围板 + 下层搁板 + 台灯。
+# 旧版把"腿"写成 1.4 m 深的整块板，从侧面看就是一根独柱，读不出工作台。
+mat 0x5E4630
+pattern 2
+surface wood
+box 0 0.88 0 3.40 0.14 1.50       # 台面：y 0.81–0.95
+mat 0x3E444A
+pattern 3
+surface metal
+uvscale 2.0
+box -1.52 0.40 0.64 0.14 0.80 0.14
+box 1.52 0.40 0.64 0.14 0.80 0.14
+box -1.52 0.40 -0.64 0.14 0.80 0.14
+box 1.52 0.40 -0.64 0.14 0.80 0.14
+# 台面下围板：把四条腿连成一个整体
+mat 0x4A5258
+pattern 3
+surface metal
+uvscale 2.2
+box 0 0.74 0.66 3.10 0.12 0.08
+box 0 0.74 -0.66 3.10 0.12 0.08
+box -1.55 0.74 0 0.08 0.12 1.30
+box 1.55 0.74 0 0.08 0.12 1.30
+# 下层搁板（放工具），同样压在横撑上
+mat 0x2A2E32
+pattern 13
+surface rubber
+uvscale 2.2
+box 0 0.22 0 3.10 0.06 1.24
+# 台面灯：底座 + 臂 + 发光面板
+mat 0x8A7430
+pattern 0
+surface plastic
+uvscale 2.0
+box 0.9 0.98 0 0.44 0.06 0.30
+box 0.9 1.06 -0.10 0.06 0.16 0.06
+mat 0x39E0D0
+pattern 14
+surface emissive
+box 0.9 1.15 0.02 0.36 0.02 0.22
+endpart
+endmesh

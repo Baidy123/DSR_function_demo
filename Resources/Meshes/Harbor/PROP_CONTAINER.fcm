@@ -1,0 +1,101 @@
+# PROP_CONTAINER - Harbor
+# Split from the old Props/harbor.fcm bundle; one model per file.
+
+mesh PROP_CONTAINER
+part body pivot 0 0 0
+# 标准集装箱 6.06 × 2.44 × 2.44 米，X 为长度方向，底面 y=0。
+# 底板、顶板、两侧壁、两端壁互相重叠 2 cm，整箱在结构上是一个连通体；
+# 瓦楞与锈迹靠 pattern 15 生成，不再靠一堆独立薄板堆。
+mat 0x6E7780
+pattern 16
+surface metal
+uvscale 0.6
+box 0 0.06 0 6.06 0.12 2.44       # 底板 y 0–0.12
+# 顶板用"涂装钢"而不是金属拼板：金属材质的光泽在大面积斜视下会整片提亮，
+# 让屋顶看起来像一块脱离箱体的亮板（实测把顶板染红后确认几何是贴合的）。
+mat 0x7E868F
+pattern 15
+surface plastic
+uvscale 0.6
+box 0 2.38 0 6.06 0.12 2.44       # 顶板 y 2.32–2.44
+
+# ---------- 两侧壁（瓦楞钢板）----------
+mat 0x7E868F
+pattern 15
+surface metal
+uvscale 0.6
+box 0 1.25 1.19 6.06 2.30 0.10    # z 1.14–1.24
+box 0 1.25 -1.19 6.06 2.30 0.10
+
+# ---------- 两端壁 ----------
+mat 0x78818A
+pattern 15
+surface metal
+uvscale 0.6
+box 2.98 1.25 0 0.10 2.30 2.44
+box -2.98 1.25 0 0.10 2.30 2.44
+
+# ---------- 四角柱 ----------
+mat 0x4A535C
+pattern 16
+surface metal
+uvscale 1.1
+box 2.99 1.22 1.19 0.18 2.46 0.18
+box -2.99 1.22 1.19 0.18 2.46 0.18
+box 2.99 1.22 -1.19 0.18 2.46 0.18
+box -2.99 1.22 -1.19 0.18 2.46 0.18
+
+# ---------- 顶梁与底梁（贴在外侧，压住侧壁接缝）----------
+mat 0x3E464F
+pattern 16
+surface metal
+uvscale 1.0
+box 0 2.30 1.25 6.10 0.14 0.06
+box 0 2.30 -1.25 6.10 0.14 0.06
+box 0 0.14 1.25 6.10 0.14 0.06
+box 0 0.14 -1.25 6.10 0.14 0.06
+
+# ---------- 端门：门板 + 门缝 + 锁杆 + 把手 ----------
+mat 0x8F97A0
+pattern 16
+surface metal
+uvscale 0.9
+box 3.055 1.25 0 0.05 2.20 2.30
+# 门缝
+mat 0x2E353D
+pattern 0
+surface metal
+uvscale 2.0
+box 3.085 1.25 0 0.012 2.20 0.020
+# 锁杆与把手（贴在门板上）
+mat 0xA8B0B8
+pattern 3
+surface metal
+uvscale 1.4
+box 3.098 1.25 0.62 0.030 2.10 0.030
+box 3.098 1.25 -0.62 0.030 2.10 0.030
+box 3.098 0.44 0.62 0.045 0.090 0.080
+box 3.098 0.44 -0.62 0.045 0.090 0.080
+box 3.098 2.06 0.62 0.045 0.060 0.065
+box 3.098 2.06 -0.62 0.045 0.060 0.065
+
+# ---------- 侧面编号贴纸 / 反光条 / 锈带 ----------
+mat 0xC9C4A8
+pattern 8
+surface paper
+uvscale 1.8
+box -1.9 2.02 1.243 0.44 0.15 0.012
+box 1.75 1.72 1.243 0.28 0.09 0.012
+mat 0xB0902E
+pattern 19
+surface plastic
+uvscale 1.2
+box 0 0.30 1.243 2.86 0.05 0.010
+mat 0x6E4630
+pattern 4
+surface metal
+uvscale 1.0
+box 0 0.62 1.243 2.86 0.16 0.010
+box 0 2.36 1.243 2.86 0.10 0.010
+endpart
+endmesh

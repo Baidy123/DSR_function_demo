@@ -1,0 +1,9 @@
+# wood - 木材
+# 宽而弱的高光，带一点清漆感：地板、吧台、木箱、桌椅。
+material wood
+index 1
+power 18
+specular 0.08
+metalness 0
+diffuse 1.00
+env 0.05

@@ -1,0 +1,17 @@
+# PROP_CARDBOARD_PILE - Harbor
+# Split from the old Props/harbor.fcm bundle; one model per file.
+
+mesh PROP_CARDBOARD_PILE
+part body pivot 0 0 0
+mat 0x9A7A52
+pattern 7
+surface cardboard
+box 0 0.2 0 0.8 0.4 0.7
+box 0.1 0.55 0.05 0.7 0.3 0.6
+box -0.05 0.8 -0.02 0.6 0.24 0.5
+mat 0xA8895E
+pattern 7
+surface cardboard
+box 0 0.4 0.36 0.8 0.03 0.05
+endpart
+endmesh

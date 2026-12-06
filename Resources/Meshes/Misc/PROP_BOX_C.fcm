@@ -1,0 +1,29 @@
+# PROP_BOX_C - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_BOX_C
+part body pivot 0 0 0
+# 开口纸箱 0.44 × 0.34 × 0.38：箱体 + 暗色内腔 + 四片向外翻的盖板。
+# 盖板必须与箱口相接，不能悬在箱子外面。
+mat 0x8A6C42
+pattern 7
+surface cardboard
+uvscale 3.2
+box 0 0.17 0 0.44 0.34 0.38
+# 内腔（深色，从上方看是一只空的开口箱）
+mat 0x2A2118
+pattern 0
+surface cardboard
+uvscale 2.0
+box 0 0.336 0 0.40 0.02 0.34
+# 四片翻盖：从箱口向外平摊
+mat 0x9C7E50
+pattern 7
+surface cardboard
+uvscale 3.2
+box -0.26 0.344 0 0.10 0.014 0.34
+box 0.26 0.344 0 0.10 0.014 0.34
+box 0 0.344 0.23 0.38 0.014 0.10
+box 0 0.344 -0.23 0.38 0.014 0.10
+endpart
+endmesh

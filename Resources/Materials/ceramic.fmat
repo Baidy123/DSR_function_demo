@@ -1,0 +1,9 @@
+# ceramic - 陶瓷 / 搪瓷
+# 干净的中高光：酒杯、餐盘、瓷砖构件。
+material ceramic
+index 8
+power 64
+specular 0.48
+metalness 0
+diffuse 1.00
+env 0.20

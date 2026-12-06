@@ -1,0 +1,24 @@
+# PROP_SPEAKER - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_SPEAKER
+part body pivot 0 0 0
+mat 0x22201E
+pattern 5
+surface cloth
+box 0 0.7 0 0.5 1.4 0.5
+mat 0x141212
+pattern 13
+surface rubber
+box 0 0.45 0.26 0.34 0.34 0.02
+box 0 1.0 0.26 0.22 0.22 0.02
+mat 0x3A3632
+pattern 3
+surface metal
+box 0 0.05 0 0.6 0.1 0.6
+mat 0x6A2A2A
+pattern 14
+surface emissive
+box 0 1.34 0.26 0.06 0.04 0.02
+endpart
+endmesh

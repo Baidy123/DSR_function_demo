@@ -1,0 +1,27 @@
+# PROP_POSTER - Bar
+# Split from the old Props/bar.fcm bundle; one model per file.
+
+mesh PROP_POSTER
+part body pivot 0 0 0
+mat 0x1A1614
+pattern 0
+surface metal
+box 0 1.0 0 0.52 0.72 0.01
+mat 0x2E4A6A
+pattern 8
+surface paper
+box 0 1.0 0.012 0.44 0.6 0.006
+mat 0xFFB347
+pattern 8
+surface paper
+box 0 1.18 0.02 0.3 0.06 0.004
+mat 0x39E0D0
+pattern 8
+surface paper
+box 0 1.02 0.02 0.22 0.04 0.004
+mat 0xE8DCC0
+pattern 8
+surface paper
+box 0 0.84 0.02 0.34 0.03 0.004
+endpart
+endmesh

@@ -1,0 +1,10 @@
+# tinted - 镀膜玻璃（车窗 / 临街橱窗）
+# 底色深、反射弱，但必须保持半透明：alpha 菲涅尔 0.16-0.60。
+# 写成不透明会让橱窗变成一块黑板，看不到店内的暖光。
+material tinted
+index 12
+power 180
+specular 0.95
+metalness 0
+diffuse 0.30
+env 0.10

@@ -1,0 +1,31 @@
+# PROP_DOOR_FRAME - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_DOOR_FRAME
+part body pivot 0 0 0
+# 门框：立柱 + 门楣 + 顶部线脚 + 门槛。门扇是可开合的动态几何，
+# 不再把整块木板写死在这里（否则门永远打不开）。
+mat 0x2A1C18
+pattern 2
+surface wood
+box -0.95 1.2 0 0.18 2.4 0.22
+box 0.95 1.2 0 0.18 2.4 0.22
+box 0 2.32 0 2.1 0.18 0.22
+# 门洞内衬：深色，让空门洞不露出砖墙接缝
+mat 0x150F0D
+pattern 2
+surface wood
+box -0.78 1.12 0 0.03 2.24 0.10
+box 0.78 1.12 0 0.03 2.24 0.10
+box 0 2.26 0 0.81 0.06 0.10
+mat 0x7A5A2E
+pattern 0
+surface chrome
+box 0 2.42 0 2.3 0.05 0.3
+# 门槛
+mat 0x5A5A60
+pattern 6
+surface plaster
+box 0 0.02 0 0.78 0.02 0.12
+endpart
+endmesh

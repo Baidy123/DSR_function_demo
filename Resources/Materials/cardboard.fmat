@@ -1,0 +1,9 @@
+# cardboard - 纸板
+# 几乎无高光：纸箱、打包箱、纸板堆。
+material cardboard
+index 6
+power 6
+specular 0.01
+metalness 0
+diffuse 1.00
+env 0.03

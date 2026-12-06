@@ -1,0 +1,24 @@
+# PROP_CRATE_S - Misc
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_CRATE_S
+part body pivot 0 0 0
+mat 0x6B4C2E
+pattern 2
+surface wood
+uvscale 1.8
+box 0 0.3 0 0.6 0.6 0.6
+mat 0x8A6538
+pattern 2
+surface wood
+uvscale 1.8
+box 0 0.62 0 0.62 0.05 0.62
+mat 0x2A1F16
+pattern 0
+surface metal
+uvscale 1.2
+box 0 0.3 0 0.62 0.04 0.05
+box 0 0.3 0 0.05 0.62 0.05
+box 0.3 0.3 0 0.04 0.6 0.06
+endpart
+endmesh

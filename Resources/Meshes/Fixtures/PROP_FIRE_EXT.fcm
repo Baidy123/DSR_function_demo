@@ -1,0 +1,23 @@
+# PROP_FIRE_EXT - Fixtures
+# Split from the old Props/common.fcm bundle; one model per file.
+
+mesh PROP_FIRE_EXT
+part body pivot 0 0 0
+mat 0x9A2A26
+pattern 0
+surface plastic
+cyl 0 0 0 0.1 0.1 0.5 10
+mat 0x7A1E1C
+pattern 0
+surface plastic
+cyl 0 0.5 0 0.1 0.06 0.05 10
+mat 0x2A2A2A
+pattern 0
+surface rubber
+cyl 0 0.55 0 0.03 0.03 0.1 6
+mat 0xC9B24A
+pattern 8
+surface paper
+box 0 0.3 0.1 0.13 0.14 0.01
+endpart
+endmesh

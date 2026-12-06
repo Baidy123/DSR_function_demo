@@ -1,0 +1,49 @@
+# PROP_VENDING - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_VENDING
+part body pivot 0 0 0
+# 自动售货机：机体 1.0 × 1.9 × 0.7，底面贴地；灯箱压在机体顶部，不悬空。
+mat 0x2A3038
+pattern 0
+surface metal
+uvscale 1.4
+box 0 0.95 0 1.0 1.90 0.7
+# 顶部灯箱（压在机体顶面）
+mat 0x1C2229
+pattern 0
+surface plastic
+uvscale 1.4
+box 0 1.94 0 1.02 0.16 0.72
+mat 0x3A6A8A
+pattern 14
+surface emissive
+uvscale 1.0
+box 0 1.94 0.365 0.88 0.10 0.02
+# 正面玻璃展示窗
+mat 0x1E242A
+pattern 9
+surface tint
+uvscale 1.0
+box 0 1.20 0.356 0.80 1.16 0.02
+# 窗内货道（横条，压在玻璃后方）
+mat 0x2E3A44
+pattern 0
+surface plastic
+uvscale 1.2
+box 0 1.62 0.34 0.76 0.04 0.03
+box 0 1.28 0.34 0.76 0.04 0.03
+box 0 0.94 0.34 0.76 0.04 0.03
+# 取货口与面板
+mat 0x161C22
+pattern 0
+surface plastic
+uvscale 1.4
+box -0.22 0.34 0.352 0.44 0.26 0.03
+mat 0x39E0D0
+pattern 14
+surface emissive
+uvscale 2.0
+box 0.32 0.66 0.352 0.20 0.06 0.02
+endpart
+endmesh

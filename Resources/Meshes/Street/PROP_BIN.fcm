@@ -1,0 +1,19 @@
+# PROP_BIN - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_BIN
+part body pivot 0 0 0
+mat 0x2E3A34
+pattern 3
+surface metal
+cyl 0 0 0 0.28 0.32 0.82 10
+mat 0x1A2220
+pattern 0
+surface metal
+cyl 0 0.82 0 0.33 0.31 0.06 10
+mat 0x445450
+pattern 3
+surface metal
+box 0 0.5 0.28 0.4 0.1 0.02
+endpart
+endmesh

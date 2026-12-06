@@ -1,0 +1,9 @@
+# plaster - 灰泥 / 混凝土
+# 完全漫反射，几乎不反射环境：墙面、地面、石材构件的主体材质。
+material plaster
+index 0
+power 8
+specular 0.02
+metalness 0
+diffuse 1.00
+env 0.02

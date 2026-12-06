@@ -1,0 +1,19 @@
+# PROP_CRATE_STACK - Street
+# Split from the old Props/street.fcm bundle; one model per file.
+
+mesh PROP_CRATE_STACK
+part body pivot 0 0 0
+mat 0x9A7A52
+pattern 7
+surface cardboard
+box 0 0.24 0 0.7 0.48 0.6
+mat 0xA8895E
+pattern 7
+surface cardboard
+box 0.04 0.72 0.02 0.62 0.44 0.54
+mat 0x1E1C1A
+pattern 13
+surface rubber
+box 0 0.5 0 0.72 0.03 0.62
+endpart
+endmesh

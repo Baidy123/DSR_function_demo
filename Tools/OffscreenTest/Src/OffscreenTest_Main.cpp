@@ -21,22 +21,27 @@ using namespace fc;
 namespace {
 
 /**
- * @brief 拼接目录下所有文本网格（.fcm）为一份网格库文本。
- * @param [IN] directory 网格目录（相对项目根目录）。
- * @param [OUT] text 网格库文本。
+ * @brief 递归拼接目录下所有文本资产（.fcm / .fmat）为一份文本。
+ *
+ * 网格按类别分了子目录（Bar / Street / Harbor / Misc / Fixtures），所以必须
+ * 递归；排序保证每次运行顺序一致，便于对比截图与审计结果。
+ * @param [IN] directory 资产目录（相对项目根目录）。
+ * @param [IN] extension 扩展名（含点，例如 ".fcm"）。
+ * @param [OUT] text 拼接后的文本。
  * @return 至少成功读取一个文件时返回 true。
  */
-bool LoadMeshText(const std::string& directory, std::string& text)
+bool LoadAssetText(const std::string& directory, const char* extension,
+                   std::string& text)
 {
     text.clear();
     std::error_code error;
     std::vector<std::filesystem::path> files;
-    for (const auto& entry :
-         std::filesystem::directory_iterator(directory, error)) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(
+             directory, error)) {
         if (error) {
             return false;
         }
-        if (entry.is_regular_file() && entry.path().extension() == ".fcm") {
+        if (entry.is_regular_file() && entry.path().extension() == extension) {
             files.push_back(entry.path());
         }
     }
@@ -47,7 +52,7 @@ bool LoadMeshText(const std::string& directory, std::string& text)
     for (const std::filesystem::path& path : files) {
         std::vector<uint8_t> bytes;
         if (!LoadFileBytes(path.string(), bytes)) {
-            std::printf("[WARN] Cannot read mesh file: %s\n",
+            std::printf("[WARN] Cannot read asset file: %s\n",
                         path.string().c_str());
             continue;
         }
@@ -417,6 +422,82 @@ bool BoxesTouch(const AuditPrim& a, const AuditPrim& b, float tolerance)
 }
 
 /**
+ * @brief 材质审计：材质描述文件与 `.fcm` 里的 `surface <名称>` 必须对得上。
+ *
+ * 检查三件事：
+ * 1. 0–12 号槽必须都被某个 `.fmat` 定义（否则场景会退化成默认灰泥）；
+ * 2. 每个材质的名称非空、高光锐度为正；
+ * 3. `.fcm` 里出现的每个 `surface <名称>` 都能在材质表里找到同名项。
+ * @param [IN] materialText 拼接后的材质描述文本。
+ * @param [IN] meshText 拼接后的网格库文本。
+ * @return 失败项数量（0 表示通过）。
+ */
+int RunMaterialAudit(const std::string& materialText,
+                     const std::string& meshText)
+{
+    int failed = 0;
+    int parsed = 0;
+    const MaterialTable table = ParseMaterialText(materialText, &parsed);
+    std::printf("Material audit: %d materials defined\n", parsed);
+
+    for (int i = 0; i < 13; ++i) {
+        const SurfaceMaterialDef& def = table.entries[i];
+        if (!def.defined || def.name.empty()) {
+            std::printf("[FAIL] material slot %d is undefined\n", i);
+            ++failed;
+            continue;
+        }
+        if (def.power <= 0.0f) {
+            std::printf("[FAIL] material '%s' has non-positive power\n",
+                        def.name.c_str());
+            ++failed;
+        }
+    }
+
+    // 收集 .fcm 里出现的材质名（`surface 3` 这类数字写法跳过）。
+    std::vector<std::string> usedNames;
+    size_t cursor = 0;
+    while (true) {
+        const size_t at = meshText.find("surface ", cursor);
+        if (at == std::string::npos) {
+            break;
+        }
+        const size_t begin = at + 8;
+        const size_t end = meshText.find('\n', begin);
+        std::string name =
+            meshText.substr(begin, end == std::string::npos ? std::string::npos
+                                                            : end - begin);
+        while (!name.empty() && (name.back() == '\r' || name.back() == ' ')) {
+            name.pop_back();
+        }
+        cursor = end == std::string::npos ? meshText.size() : end;
+        if (name.empty() || (name[0] >= '0' && name[0] <= '9')) {
+            continue;
+        }
+        bool known = false;
+        int resolved = -1;
+        // 用与 `.fcm` 解析器同一张别名表（Render_Materials），避免审计误报。
+        if (ResolveMaterialIndex(name, resolved)) {
+            known = true;
+        }
+        if (!known) {
+            usedNames.push_back(name);
+        }
+    }
+    std::sort(usedNames.begin(), usedNames.end());
+    usedNames.erase(std::unique(usedNames.begin(), usedNames.end()),
+                    usedNames.end());
+    for (const std::string& name : usedNames) {
+        std::printf("[FAIL] .fcm uses unknown material '%s'\n", name.c_str());
+        ++failed;
+    }
+
+    std::printf("Material audit summary: %s\n",
+                failed == 0 ? "PASS" : "FAILED");
+    return failed;
+}
+
+/**
  * @brief 网格结构审计：一块整体（车辆/集装箱/纸箱等）不允许散成多块。
  */
 int RunMeshAudit(const std::string& meshText)
@@ -635,23 +716,29 @@ int main(int argc, char** argv)
     }
 
     std::string meshText;
-    if (!LoadMeshText(options.meshes, meshText)) {
+    if (!LoadAssetText(options.meshes, ".fcm", meshText)) {
         std::printf("[FAIL] Cannot load mesh assets: %s\n", options.meshes.c_str());
         LogShutdown();
         return 1;
     }
+    std::string materialText;
+    if (!LoadAssetText(offscreen::DEFAULT_MATERIAL_DIR, ".fmat", materialText)) {
+        std::printf("[WARN] No material assets in %s; using built-in defaults\n",
+                    offscreen::DEFAULT_MATERIAL_DIR);
+    }
 
-    // 网格结构审计不需要 D3D，直接跑完就退出。
+    // 网格与材质审计不需要 D3D，直接跑完就退出。
     if (options.meshAudit) {
-        const int result = RunMeshAudit(meshText);
+        const int meshFailures = RunMeshAudit(meshText);
+        const int materialFailures = RunMaterialAudit(materialText, meshText);
         LogShutdown();
-        return result;
+        return (meshFailures + materialFailures) == 0 ? 0 : 1;
     }
 
     GameApp app;
     if (!app.Initialize(window.Handle(), window.ClientWidth(),
                         window.ClientHeight(), meshText, true,
-                        options.boot)) {
+                        options.boot, materialText)) {
         std::printf("[FAIL] Cannot initialize game\n");
         LogShutdown();
         return 1;
