@@ -82,6 +82,12 @@ make -C Tools clean
 
 # 战斗回归（命中 / 俯仰限制 / 子弹存活）
 & .\Tools\OffscreenTest\Build\OffscreenTest.exe --combat
+
+# 碰撞与相机回归（门扇挡人 / 车身轮廓 / 角色始终可见）
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --phys
+
+# 把准星摆到画面正中再截图（隐藏窗口收不到 WM_MOUSEMOVE）
+& .\Tools\OffscreenTest\Build\OffscreenTest.exe --scene street --mouse 720 405 --out Temp/Screenshots/cross.bmp
 ```
 
 | 参数 | 取值 | 说明 |
@@ -92,6 +98,7 @@ make -C Tools clean
 | `--pose` | `none` / `aim` / `melee` / `walk` | 角色姿态：举枪、近战出拳或原地行走 |
 | `--open` | 构件 id（`bar_door` / `harbor_door` / `booth_curtain`） | 打开该门扇/门帘；配合 `--frames` 拍中间态 |
 | `--yaw` | 角度（度） | 固定玩家朝向，便于从侧面看持枪姿态 |
+| `--mouse` | `x y`（客户区像素） | 指定鼠标位置；准星与鼠标类 UI 靠它定位 |
 | `--fire` | 无 | 开一枪后再截图，用于看枪口火焰与抛壳 |
 | `--stage` | `0`–`8` | 直接跳到指定主线阶段（验证目标指引落点） |
 | `--frames` | 正整数 | 推进帧数，默认 150 |
@@ -99,6 +106,7 @@ make -C Tools clean
 | `--meshes` | 目录 | 文本网格目录（递归），默认 `Resources/Meshes` |
 | `--flow` | 无 | 跑完整主线流程并断言，不截图 |
 | `--combat` | 无 | 战斗回归：命中扣血、俯仰限制、天空方向子弹不消失 |
+| `--phys` | 无 | 碰撞与相机回归（8 条）：关着的门挡人、开门可过、车身中心挡人、旋转车身轮廓外无空气墙、角色被遮挡时仍在画面内且到机位无遮挡 |
 | `--meshaudit` | 无 | 网格与材质审计：连通性 + 落地 + 材质名可识别（不需要 D3D） |
 | `--boot` | 无 | 保留分帧启动，用于截取加载界面 |
 

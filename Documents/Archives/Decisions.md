@@ -1,6 +1,6 @@
 # Decisions
 
-Last-Modified: 2026-12-06T17:40:00+08:00
+Last-Modified: 2026-12-07T12:00:00+08:00
 
 本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design_Features/`，具体约束见 `../Rules/`。
 状态：`active / superseded / deprecated`。
@@ -12,7 +12,7 @@ Last-Modified: 2026-12-06T17:40:00+08:00
 | D-2026-12-01-03 | active | 美术零二进制：静态道具用 `.fcm` 文本网格，材质与图案由着色器程序化生成 | R-ASSET-003/004/005、F-REND-002 |
 | D-2026-12-01-04 | active | 3D 渲染目标按窗口客户区像素建立，不用降分辨率表达“复古” | R-ART-001、F-REND-001 |
 | D-2026-12-01-05 | active | 角色骨架固定 16 段（含 `weaponR`），武器是挂在 `handR` 下的可选部件，空手时不绘制 | F-CHAR-001、`Design_Features/Technical.md` §11.1 |
-| D-2026-12-01-06 | active | 旋转道具的碰撞盒用 OBB 在 XZ 轴的投影公式（`\|cos\|·hx + \|sin\|·hz`），不用最大半径近似 | F-WORLD-002 |
+| D-2026-12-01-06 | superseded | ~~旋转道具的碰撞盒用 OBB 在 XZ 轴的投影公式（`\|cos\|·hx + \|sin\|·hz`），不用最大半径近似~~ → 投影后仍是 AABB，车身 90° 摆放时会多出一圈空气墙，由 D-2026-12-07-01 取代 | F-WORLD-002 |
 | D-2026-12-01-07 | active | 相机采用“区域机位 + 位置跟随”，不跟随鼠标、不做自由环视 | R-ART-002、F-GAME-001 |
 | D-2026-12-01-08 | active | 玻璃走透明队列（测试深度不写深度），alpha 由菲涅尔控制，不做真实折射 | F-REND-002 |
 | D-2026-12-01-09 | active | UI 采用即时模式 `SpriteBatch` 绘制，不引入保留模式控件树；单一来源落在布局常量与几何函数 | R-CODE-009 |
@@ -30,6 +30,10 @@ Last-Modified: 2026-12-06T17:40:00+08:00
 | D-2026-12-06-06 | active | 启动必须先隐藏窗口，设备就绪后再 Show 并立即画加载界面；场景着色器在后台线程编译 | F-CORE-003、`Design_Features/Technical.md` §1.1 |
 | D-2026-12-06-07 | active | 武器几何按 +Z 建模，挂在手腕时必须补 90° 使枪身沿前臂；持枪姿态用 `weaponPitch` 反算俯仰 | F-GAME-008、F-CHAR-001 |
 | D-2026-12-06-08 | active | 系统鼠标指针只在 PLAYING 模式隐藏（用自绘准星），其余状态一律显示 | F-GAME-009 |
+| D-2026-12-07-01 | active | 碰撞盒一律是**有向盒**：判定在盒的局部空间做（`lx = c·dx - s·dz`、`lz = s·dx + c·dz`），旋转件不再投影成 AABB；盒可“关掉”而不删建，门扇碰撞随开度联动；玩家按 1.7 m 身高判定 | R-ART-010、F-GAME-010、F-WORLD-002 |
+| D-2026-12-07-02 | active | 相机避让按“改动最小 → 最大”四档搜索：拉近 → 绕角色 换方位 → 抬高俯视 → 头顶；任一档生效时注视点同步收到角色身上；修正量单独平滑（≈0.2 s），不写回区域机位的混合状态 | R-ART-002、F-GAME-011 |
+| D-2026-12-07-03 | active | 音乐按场景现算三套编排（酒吧/街道/铁港），交互音效按构件类型区分（`DOOR_OPEN` / `ROLLER` / `CURTAIN`），不再统一用一声 `DOOR` | F-AUDIO-002、`Design_Features/Technical.md` §7 |
+| D-2026-12-07-04 | active | 带图标的状态块宽度由内容算出并双轴居中（`TagContentWidth` / `DrawTag`）；准星用整数坐标关于中心像素格对称 | R-ART-009、F-GAME-005、F-GAME-009 |
 
 ## 变更规则
 

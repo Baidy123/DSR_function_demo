@@ -1,6 +1,6 @@
 # Ember of Free City — 文档索引
 
-Last-Modified: 2026-12-06T17:40:00+08:00
+Last-Modified: 2026-12-07T12:00:00+08:00
 
 本文件是 `Documents/` 的**唯一目录索引与状态摘要**。详细行为以 `Design_Features/` 与 `Rules/` 为准；
 本文件不复制规格正文（R-DOC-004）。入口与工作方式见仓库根 `AGENTS.md`。
@@ -38,7 +38,7 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 | `Code.md` | C++17、RAII、分层、头文件、注释契约、错误处理、布局来源唯一 | R-CODE-001…009 |
 | `Build.md` | 构建入口、目录登记、静态链接、D3D11、RCDATA、`-Wall`、产物命名 | R-BUILD-001…007 |
 | `Assets.md` | UTF-8/LF、禁止二进制、美术三来源、图案+材质成对、路径与密钥 | R-ASSET-001…008 |
-| `Art_Interaction.md` | 分辨率与放大、世界尺度、色板、场景氛围、UI 风格、交互反馈 | R-ART-001…008 |
+| `Art_Interaction.md` | 分辨率与放大、世界尺度、色板、场景氛围、UI 风格、交互反馈 | R-ART-001…010 |
 | `Testing.md` | 针对性测试、无头、工具分工、断言、中间态、提交前清单 | R-TEST-001…008 |
 | `Repository_Git.md` | 提交身份、分支、按节点提交、不推送、`Temp/`、工作区检查 | R-GIT-001…006 |
 | `Documentation.md` | 每轮文档义务、ChangesLog、任务生命周期、简报、收口对账 | R-DOC-001…012 |
@@ -86,15 +86,18 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 | F-GAME-002 | 战斗与武器槽 | verified | `Design_Features/Gameplay.md` | `UnitTests`、`--pose aim\|melee`、`--combat` |
 | F-GAME-003 | 交互与对话（含快进） | verified | `Design_Features/Gameplay.md` | `UnitTests`、`--ui dialogue` |
 | F-GAME-004 | 商店 / 背包 / 任务日志 | verified | `Design_Features/Gameplay.md` | `UnitTests` |
-| F-GAME-005 | HUD / 暂停 / 死亡 / 结局 | verified | `Design_Features/Gameplay.md` | `--flow` |
-| F-GAME-006 | 门与门帘交互动画 | verified | `Design_Features/Gameplay.md` | `--open bar_door` / `--open booth_curtain` |
-| F-GAME-007 | 任务目标指引 | verified | `Design_Features/Gameplay.md` | `--stage 4` / `--stage 7` 截图 |
+| F-GAME-005 | HUD / 暂停 / 死亡 / 结局 | verified | `Design_Features/Gameplay.md` | `--flow`、HUD 居中截图 |
+| F-GAME-006 | 门与门帘交互动画 | verified | `Design_Features/Gameplay.md` | `--open bar_door` / `--open booth_curtain`、`--phys` |
+| F-GAME-007 | 任务目标指引 | verified | `Design_Features/Gameplay.md` | `--stage 4` / `--stage 7` 三场景截图 |
 | F-GAME-008 | 开火表现与持枪姿态 | verified | `Design_Features/Gameplay.md`、`Design_Features/Characters.md` | `--pose aim` / `--fire` 截图 |
 | F-GAME-009 | 系统鼠标指针可见性 | verified | `Design_Features/Gameplay.md` | 标题菜单/面板实机验证 |
+| F-GAME-010 | 碰撞体与模型边界一致 | verified | `Design_Features/Gameplay.md`、`Design_Features/Technical.md` | `--phys` 前四条 |
+| F-GAME-011 | 相机视线遮挡处理 | verified | `Design_Features/Gameplay.md` 、`Design_Features/Technical.md` | `--phys` 中二条 + 后二条 |
 | F-STORY-001 | 主线闭环 | verified | `Design_Features/Story.md` | `UnitTests`、`--flow` |
 | F-STORY-002 | 支线：点唱机 | verified | `Design_Features/Story.md` | `UnitTests`、`--flow` |
 | F-AUDIO-001 | 程序化音频 | verified | `Design_Features/Technical.md` | 运行期听感 |
-| F-TOOL-001 | 测试与验收覆盖 | verified | `Design_Features/Technical.md` §12 | `UnitTests` 103/103 |
+| F-AUDIO-002 | 分场景 BGM 与交互音效 | verified | `Design_Features/Technical.md` §7 | 三场景 + 开门/卷帘/门帘听感 |
+| F-TOOL-001 | 测试与验收覆盖 | verified | `Design_Features/Technical.md` §12 | `UnitTests` 103/103、`--combat` 6/6、`--phys` 8/8 |
 | F-TOOL-002 | 离屏测试与主线流程 | verified | `Design_Features/Technical.md` §12 | `--flow` 25/25 |
 | F-DOC-001 | 文档体系 | verified | `Rules/Documentation.md` | 本轮 R-DOC-011 检查 |
 
@@ -111,12 +114,14 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 
 ## 7. 当前重点
 
-1. 战斗手感：命中停顿、屏幕震动、弹道拖尾与曳光弹颜色细分（F-GAME-002）。
-2. 敌人可读性：打手加“举棒起手”预告，让玩家能判断是否拉开（F-CHAR-002）。
-3. 场景：铁港西侧机位仍被西墙占去一块，可加货架或广告牌丰富立面（F-WORLD-001）。
-4. 场景：铁港东侧卷帘门与集装箱端门仍是静态面板，可补开合动画（F-GAME-006）。
-5. 资产：新加的可辨识整体必须通过 `--meshaudit`（连通性 + 落地），否则视为未完成（F-WORLD-004）。
-6. 材质：玻璃是平面且无折射，只用菲涅尔控制 alpha（F-REND-002）。
+1. 场景：铁港西侧机位仍被西墙占去一块，可加货架或广告牌丰富立面（F-WORLD-001）。
+2. 场景：铁港东侧卷帘门与集装箱端门仍是静态面板，可补开合动画（F-GAME-006）。
+3. 资产：新加的可辨识整体必须通过 `--meshaudit`（连通性 + 落地），否则视为未完成（F-WORLD-004）。
+4. 材质：玻璃是平面且无折射，只用菲涅尔控制 alpha（F-REND-002）。
+5. 碰撞：新增实体道具若不写 `solid` 或缩放后忘记同步碰撞盒，会出现“空气墙”或“穿透”，
+   必须补 `--phys` 断言（F-GAME-010）。
+6. 相机：新增机位若被箱体挡住，避让会切到俯视视角，观感上像“换了个镜头”，
+   布景时应避免机位正对高箱（F-GAME-011）。
 7. 音频：场景切换时确认音源不叠加；警报循环需要显式停止（F-AUDIO-001）。
 8. 文本纹理缓存无上限，长期运行建议字形图集或 LRU（技术债，见 `Design_Features/Technical.md` §10）。
 

@@ -1,6 +1,6 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-06T17:40:00+08:00
+Last-Modified: 2026-12-07T12:00:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -8,12 +8,13 @@ Last-Modified: 2026-12-06T17:40:00+08:00
 | F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
 | F-CORE-003 分帧启动与加载界面 | verified | `--boot` 截图；日志中加载界面 ≤ 0.5 s 出现 |
 | F-REND-001 3D 管线与后处理 | verified | `OffscreenTest` 截图、`make release` 零警告 |
-| F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组 |
+| F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组、`--phys` |
 | F-WORLD-003 门 / 门帘动画几何 | verified | `--open` 三态截图 |
 | F-WORLD-004 网格整体性与落地 | verified | `--meshaudit` 72/72 |
 | F-CHAR-001 骨骼与角色建模 | verified | 姿态截图（`--pose`） |
 | F-AUDIO-001 程序化音频 | verified | 运行期听感 + 警报停止 |
-| F-TOOL-001 测试与验收覆盖 | verified | 本文件 §12、`--flow` / `--combat` / `--meshaudit` |
+| F-AUDIO-002 分场景 BGM 与交互音效 | verified | 三个场景 + 开门/卷帘/门帘操作听感 |
+| F-TOOL-001 测试与验收覆盖 | verified | 本文件 §12、`--flow` / `--combat` / `--phys` / `--meshaudit` |
 
 > 构建规则见 `../Rules/Build.md`，测试规则见 `../Rules/Testing.md`，
 > 接口变更必须同步本文件的 §11 接口契约（R-DOC-012）；
@@ -80,7 +81,7 @@ UpdateBoot(dt) 每帧最多推进一步（每步至少展示 0.12 s）：
 | `Shared` | `Shared_Types.hpp`、`Shared_Math.*`、`Shared_Log.*` | Vec2/Vec3/Mat4/AABB/Color、碰撞与射线、日志 |
 | `Platform` | `Platform_Window.*`、`Platform_Input.*`、`Platform_Time.*`、`Platform_Resource.*` | Win32 窗口、键鼠状态、高精度计时、RCDATA 读取 |
 | `Render` | `Render_Device.*`、`Render_Mesh.*`、`Render_SpriteBatch.*`、`Render_Text.*`、`Render_Texture.*` | 设备与状态、文本网格解析、2D 精灵批次、GDI 文字纹理 |
-| `World` | `World_Types.hpp`、`World_Scenes.*`、`World_Collision.*` | 场景体块/道具/灯光/机位/交互、AABB 碰撞世界 |
+| `World` | `World_Types.hpp`、`World_Scenes.*`、`World_Collision.*` | 场景体块/道具/灯光/机位/交互、可开关的有向盒（OBB）碰撞世界 |
 | `Game` | `Game_App.*`、`Game_Renderer.*`、`Game_Characters.*`、`Game_Story.*`、`Game_UI.*`、`Game_Quest.*`、`Game_Inventory.*`、`Game_Dialogue.*` | 玩法编排与所有界面 |
 | `Audio` | `Audio_System.*` | 程序化音乐与音效（无音频文件） |
 | `Main` | `Main_Entry.cpp` | 命令行解析、窗口与主循环、内嵌网格库拼接 |
@@ -212,7 +213,18 @@ Perspective(fov, aspect, near, far):
 ## 7. 音频
 
 - 全部由代码合成（正弦/方波/噪声 + 包络），通过 `waveOut` 双缓冲输出。
-- 音乐按场景切换，音效通过 `SfxId` 触发（枪声、拾取、购买、警报、死亡）。
+- 音乐由 `RenderMusic(scene, combat, absolute, t)` 按场景现算，不存音频数据：
+
+| 场景 | 拍点与和声 | 音色 |
+| --- | --- | --- |
+| 酒吧内 | 4 s 循环，根音 {55, 49, 65.41, 58.27} Hz，0.62 s 一拍的贝斯 + 五度 | 三角波琶音、pad、每 7.3 s 一次玻璃碰撞（2650/3750 Hz） |
+| 街道 | 6 s 循环，根音 {43.65, 41.2, 49, 38.89} Hz，0.86 s 一拍 + 八度下沉 | 每 19 s 一次远处汽笛扫频，雨声噪声床 |
+| 铁港 | 5 s 循环，恒定的 41.2/82.4 Hz 低频嗡鸣 + 100 Hz 调幅 | 0.55 s 脉冲、金属碰撞每 5.3 s（660/990/1520 Hz） |
+
+- 战斗状态在环境音乐上叠加强拍（铁港 0.42 s、其余 0.5 s），不改和声。
+- 交互音效通过 `SfxId` 触发：枪声、拾取、购买、警报、死亡、
+  以及开门（`DOOR_OPEN`）、卷帘门（`ROLLER`）、掀门帘（`CURTAIN`）。
+  进出门/上车不再统一用一声 `DOOR`，避免“所有交互一个声”。
 - 无外部音频文件；静音通过 `M` 键或 `Initialize(..., muted)` 控制。
 
 ---
@@ -311,8 +323,8 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 - `OffscreenTest` 参数（以 `Tools/OffscreenTest/Src/OffscreenTest_Main.cpp` 的解析为准）：
   `--scene title|street|bar|harbor`、`--ui none|dialogue|shop|journal|ending|death|pause`、
   `--pose none|aim|melee|walk`、`--open <构件 id>`、`--frames <n>`、`--choice accept|wait`、
-  `--player <x> <z>`、`--yaw <deg>`、`--stage <0-8>`、`--out <path>`、`--meshes <dir>`、
-  `--flow`、`--combat`、`--meshaudit`、`--boot`、`--fire`。
+- `--player <x> <z>`、`--yaw <deg>`、`--mouse <x> <y>`、`--stage <0-8>`、`--out <path>`、`--meshes <dir>`、
+  `--flow`、`--combat`、`--phys`、`--meshaudit`、`--boot`、`--fire`。
 - 动画中间态用 `--frames` 逐帧推进 + 多次截图捕获（R-TEST-007）。
 - `--stage` 用于直接跳到某个主线阶段截图，验证目标指引落点。
 - `--meshaudit` 不需要 D3D：解析 `.fcm` 后检查每个网格的连通性与落地。
@@ -347,6 +359,61 @@ struct AnimPropDef {
 新增门或帘只需在 `World_Scenes.cpp` 里追加一条 `AnimProp`，
 再由交互逻辑调用 `m_renderer.SetAnimPropOpen(id, true)`。
 
+### 11.7 碰撞世界与相机避让
+
+```cpp
+struct Box {
+    Vec3 center;
+    Vec3 half;
+    float cosYaw;
+    float sinYaw;
+    bool enabled;
+};
+
+int  AddBox(const AABB& aabb);                       // 轴对齐，返回句柄
+int  AddOrientedBox(Vec3 center, Vec3 half, float yawRadians);
+void SetEnabled(int handle, bool enabled);           // 门扇随开度切换，不删建
+bool Blocked(const Vec3& foot, float radius) const;  // 按 kBodyHeight = 1.7 m 求交
+bool Move(Vec3& position, Vec3 delta, float radius) const;  // 先 X 后 Z，可滑墙
+bool PointBlocked(const Vec3& point, float padding) const;
+bool LineBlocked(const Vec3& from, const Vec3& to) const;
+```
+
+- 盒与圆的判定在盒的局部空间做：`ToLocal` 用 `Mat4::RotationY` 的逆
+  （`lx = c*dx - s*dz`、`lz = s*dx + c*dz`），与渲染层的行向量约定一致，
+  增了偏航旋转就等于有了 OBB，不必再投影成 AABB。
+- `position.y` 是**脚底**，所以判定用 `[y, y + kBodyHeight]` 垂直区间，
+  而不是 `y ± radius`。
+- 道具碰撞盒由网格包围盒推导（`LoadScene`），门扇碰撞盒由 `SyncAnimPropCollider`
+  在开度变化时切换 `enabled`（开度 < 0.35 才挡人）。
+
+相机避让（`GameApp::UpdateCamera`）：在切机位混合完成后额外叠加一个
+**平滑修正量**（`m_cameraCorrection` / `m_cameraTargetCorrection`，时间常数 ≈0.2 s）：
+
+```text
+head = 玩家位置 + (0, 1.45, 0)
+clear(eye) = !PointBlocked(eye, 0.28) && !LineBlocked(eye, head)
+若 !clear(标称机位)，按“改动最小 → 最大”依次尝试：
+  ① 沿 head→eye 拉近：t = 0.85 → 0.30（步长 0.07），y ≥ head.y + 0.85
+  ② 绕玩家换方位：以 (0.55, |flat|) 为半径，方位角 ±15°×step（step 1..6），y = head.y + 1.15
+  ③ 抬高俯视：head 外移 3.6 → 1.6 m（步长 0.4），高度 2.6 → 4.2 m（步长 0.4）
+  ④ 退到 head + (0, 2.6, 0)
+一旦触发修正，注视点同步收到 head，角色必定落在画面中央
+```
+
+> ② 必须排在 ③ 之前：直接抬到俯视会让箱顶占满画面，读起来像相机坏了；
+> 换个侧后方方位仍保持常规的 3/4 平视，是玩家更能接受的结果。
+> 修正量与切机位混合分开平滑，所以“区域切换”的 0.55 s 过渡不会被避让逻辑干扰；
+> 反过来，避让也不会改写 `m_cameraStart/m_cameraTarget`，不会累积漂移。
+
+### 11.8 HUD 内容尺寸
+
+- 所有带图标的状态块（金钱/弹药/医疗包/武器槽）宽度必须先算内容再定框：
+  `TagContentWidth(icon, text, px) = 12 + 4 + TextWidth(...)`，
+  绘制统一走 `GameUI::DrawTag(rect, icon, text, px, ...)`，内容在 `rect` 内**双轴居中**。
+- 硬编码面板宽度 + 左对齐文字是真实踩过的坑：右侧留白只剩 2 px、
+  文字却从 6 px 处起，钱数看起来“压”在边框上。
+
 ---
 
 ## 12. 测试覆盖与验收清单
@@ -359,7 +426,7 @@ struct AnimPropDef {
 | 分组 | 用例 |
 | --- | --- |
 | 数学 | 向量长度/归一化、点积叉积、XZ 距离、偏航与方向互转、平移矩阵、绕 Y 旋转、透视矩阵系数、深度随距离增长 |
-| 碰撞 | 圆与 AABB 相交/分离、圆推出、线段命中与未命中、射线与圆、射线与地面 |
+| 碰撞 | 圆与 AABB 相交/分离、圆推出、线段命中与未命中、射线与圆、射线 与地面 |
 | 背包 | 初始金钱、购买成功/失败、弹药上限、医疗包上限、货币收支 |
 | 任务 | 主线阶段推进、支线阶段推进、非法回退被拒绝 |
 | 对话 | 逐字显示、选项切换、确认跳转、完成事件、非法目标索引 |
@@ -390,6 +457,7 @@ struct AnimPropDef {
 | 检查 | 判据 | 现状 |
 | --- | --- | --- |
 | `--combat` | 准星压敌人连续开火必须扣血；抬向天空开火时俯仰 ≤ `AIM_PITCH_LIMIT`；子弹不撞天花板消失 | 6 / 6 |
+| `--phys` | ① 关着的门扇挡住门洞（位移 < 0.85 m）；② 推开后可通过（> 1.2 m）；③ 车身中心仍挡人；④ 旋转车身轮廓外无空气墙；⑤⑥ 开阔处角色在画面内且到机位无遮挡；⑦⑧ 集装箱后角色仍在画面内且到机位无遮挡 | 8 / 8 |
 | `--meshaudit` | 每个 `.fcm` 网格在 3.5 cm 容差内连通且整体底面贴地（挂装件白名单）；材质 0–12 号槽齐全且 `.fcm` 中的材质名均可识别 | 72 / 72，材质 PASS |
 | `--open <id>` | 门/门帘的关闭 / 中间态 / 全开三态截图，铰链正确且不穿墙 | 三态截图 |
 
@@ -409,6 +477,9 @@ struct AnimPropDef {
 - [ ] 任务日志：主线/支线/物品/操作四块信息完整。
 - [ ] 暂停、死亡、结局：遮罩与文案完整，不遮挡关键信息。
 - [ ] HUD：武器槽显示当前是“手枪”还是“空手”，与手上模型一致。
+- [ ] HUD：金钱/弹药/医疗包/武器槽的图标 + 文字在面板内**双轴居中**，不压边框。
+- [ ] 准星：`--mouse 720 405` 截图放大后，四条臂与中心点关于中心像素格严格对称。
+- [ ] 铁港：角色走到集装箱后面时，机位会拉近/抬高，角色仍在画面内。
 - [ ] 所有界面在中文字体下无豆腐块、无截断。
 
 ### 12.5 手动验收
