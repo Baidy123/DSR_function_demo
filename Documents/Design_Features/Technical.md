@@ -1,12 +1,12 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-06T14:30:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
 | F-CORE-001 组件分层与依赖方向 | verified | 审查 `Components/*/Inc` 的 include 方向 |
 | F-CORE-002 构建与单文件产物 | verified | `make release TARGET_FILE_NAME=TargetDev` |
-| F-CORE-003 分帧启动与加载界面 | verified | `--boot` 截图 |
+| F-CORE-003 分帧启动与加载界面 | verified | `--boot` 截图；日志中加载界面 ≤ 0.5 s 出现 |
 | F-REND-001 3D 管线与后处理 | verified | `OffscreenTest` 截图、`make release` 零警告 |
 | F-WORLD-002 碰撞世界 | verified | `UnitTests` 碰撞组 |
 | F-WORLD-003 门 / 门帘动画几何 | verified | `--open` 三态截图 |
@@ -40,21 +40,34 @@ flowchart TB
 
 ### 1.1 启动流程
 
-窗口创建后不允许出现无画面的黑帧。初始化被拆成可逐步推进的状态机：
+窗口创建后不允许出现“黑底窗口”。初始化被拆成可逐步推进的状态机，并按成本分层：
 
 ```text
-Initialize(hwnd, w, h, meshText, muted, animateBoot)
-  ├─ animateBoot = false（无头工具 / --shot）：FinishBoot() 一次跑完
-  └─ animateBoot = true（正常游玩）：只建设备/字体/UI，其余交给 UpdateBoot
+WinMain
+  1. Window::Create(..., visible = false)   ← 先隐藏，避免露出黑底窗口
+  2. 读取内嵌网格 / 材质（~10 ms）
+  3. GameApp::Initialize
+       RenderDevice::Initialize：设备 + 交换链 + 目标 + 状态
+                                 + 精灵/后处理着色器（合计 ~40 ms）
+       TextRenderer::Initialize
+       StartScenePipelineCompile()          ← 场景着色器丢到后台线程编译
+  4. Window::Show() + Render() + Present()  ← 首帧就是加载界面（约 0.45 s）
+  5. 主循环：UpdateBoot 推进 6 步，其余时间照常渲染加载界面
 
 UpdateBoot(dt) 每帧最多推进一步（每步至少展示 0.12 s）：
-  0 解析 .fcm 网格库 → 1 构建角色 → 2 初始化渲染器 →
-  3 音频 → 4 烘头像 → 5 载入旧城区场景
+  0 解析 .fcm 网格库 + 材质 → 1 构建角色 → 2 启动音频 →
+  3 等待后台着色器编译完成并建 D3D 对象 → 4 烘头像 → 5 载入旧城区场景
   → 进度补满 → m_bootFade 淡出 → m_booting = false → 主菜单
 ```
 
 `Render()` 在 `m_booting` 时走 `RenderBoot()`，只清屏并画 `GameUI::DrawLoading`。
 `Update()` 在 `m_booting` 时不接受任何玩法输入。
+
+> **为什么要分层**：场景着色器（图案/材质/光照全在一个 PS 里，约 900 行）
+> 在运行期编译要 5 s 以上；如果放在窗口显示之后同步编译，玩家会先看到 5–6 s 的黑屏。
+> 现在它跑在后台线程，与网格解析/角色构建/音频初始化并行，主线程只管把进度条画顺。
+> 编译结果用 `ComPtr<ID3DBlob>` 交给主线程建 D3D 对象，**D3D 调用仍只在主线程**。
+> `Shutdown()` 必须 join 该线程，否则 `std::thread` 析构会 terminate。
 
 > **点光源上限**：`MAX_POINT_LIGHTS = 12`（C++ 与 HLSL 保持同步）。街景需要同时点亮
 > 路灯/雨棚/霓虹与两扇橱窗背后的内景，8 盏会被截断。
@@ -276,10 +289,21 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
   传白色会把整场冲淡（曾导致阴影变成白椭圆）。
 - `WeaponSlot { FISTS, PISTOL }`；`Player::slot` 决定 `aiming`、`showWeapon` 与左键行为。
 
+**武器姿态**：`Pose` 新增 `weaponPitch`（默认 π/2）与 `weaponOffset{0,-0.015,0.085}`，
+`BoneRotation("weaponR") = RotationX(weaponPitch) * Translation(weaponOffset)`。
+
+- 武器几何按“枪管沿 +Z”建模，而手臂静止时沿 -Y 垂下，两者差 90°；
+  默认 π/2 让枪身成为前臂的延长线（垂手朝下、水平举臂朝前）。
+  **漏掉这 90° 就会出现“举枪时枪口朝天”**。
+- 瞄准/持枪姿态统一用 `weaponPitch = -(armR + foreR + handR) + tiltDown` 反算，
+  其中 `tiltDown` 是“枪口相对水平线向下”的角度：瞄准 ≈ 0、`与准星联动`，
+  待机 0.30、走路 0.36、奔跑 0.42。
+
 ### 11.4 调试与截图入口
 
 - `GameApp::SetCaptureMode(bool)`：截图模式，渲染到离屏 `1440×810` 目标。
 - `DebugSetWalkPose(bool)` / `DebugSetAimPose(bool)` / `DebugSetMeleePose(bool)`：无头截图时固定姿态。
+- `DebugSetPlayerYaw(deg)`：固定玩家朝向，便于从侧面观察持枪姿态（`--yaw`）。
 - `DebugSetAnimPropOpen(id, open, instant)`：无头截图时直接设置门/门帘的开合。
 - `DebugAimAtEnemy(index)` / `DebugAimAtSky(distance, height)` / `DebugFireWeapon()`：
   `--combat` 用的瞄准与开火钩子；`DebugEnemyHealth()` / `DebugActiveBullets()` /
@@ -287,8 +311,8 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 - `OffscreenTest` 参数（以 `Tools/OffscreenTest/Src/OffscreenTest_Main.cpp` 的解析为准）：
   `--scene title|street|bar|harbor`、`--ui none|dialogue|shop|journal|ending|death|pause`、
   `--pose none|aim|melee|walk`、`--open <构件 id>`、`--frames <n>`、`--choice accept|wait`、
-  `--player <x> <z>`、`--stage <0-8>`、`--out <path>`、`--meshes <dir>`、
-  `--flow`、`--combat`、`--meshaudit`、`--boot`。
+  `--player <x> <z>`、`--yaw <deg>`、`--stage <0-8>`、`--out <path>`、`--meshes <dir>`、
+  `--flow`、`--combat`、`--meshaudit`、`--boot`、`--fire`。
 - 动画中间态用 `--frames` 逐帧推进 + 多次截图捕获（R-TEST-007）。
 - `--stage` 用于直接跳到某个主线阶段截图，验证目标指引落点。
 - `--meshaudit` 不需要 D3D：解析 `.fcm` 后检查每个网格的连通性与落地。

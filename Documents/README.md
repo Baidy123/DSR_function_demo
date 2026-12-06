@@ -1,6 +1,6 @@
 # Ember of Free City — 文档索引
 
-Last-Modified: 2026-12-06T14:30:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 本文件是 `Documents/` 的**唯一目录索引与状态摘要**。详细行为以 `Design_Features/` 与 `Rules/` 为准；
 本文件不复制规格正文（R-DOC-004）。入口与工作方式见仓库根 `AGENTS.md`。
@@ -70,7 +70,7 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 | --- | --- | --- | --- | --- |
 | F-CORE-001 | 组件分层与依赖方向 | verified | `Design_Features/Technical.md` | 审查 include 方向 |
 | F-CORE-002 | 构建与单文件产物 | verified | `Design_Features/Technical.md` | `make release TARGET_FILE_NAME=TargetDev` |
-| F-CORE-003 | 分帧启动与加载界面 | verified | `Design_Features/Technical.md` | `--boot` 截图 |
+| F-CORE-003 | 分帧启动与加载界面 | verified | `Design_Features/Technical.md` | `--boot` 截图；加载界面 ≤ 0.5 s 出现 |
 | F-REND-001 | 3D 管线与后处理 | verified | `Design_Features/Technical.md` | `OffscreenTest` 截图 |
 | F-REND-002 | 程序化图案与材质 | verified | `Design_Features/Art.md` | 截图确认材质差异；`--meshaudit` 材质审计 |
 | F-REND-003 | 文字渲染与 UI 高清化 | verified | `Design_Features/Art.md` | 截图文字锐利 |
@@ -89,6 +89,8 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 | F-GAME-005 | HUD / 暂停 / 死亡 / 结局 | verified | `Design_Features/Gameplay.md` | `--flow` |
 | F-GAME-006 | 门与门帘交互动画 | verified | `Design_Features/Gameplay.md` | `--open bar_door` / `--open booth_curtain` |
 | F-GAME-007 | 任务目标指引 | verified | `Design_Features/Gameplay.md` | `--stage 4` / `--stage 7` 截图 |
+| F-GAME-008 | 开火表现与持枪姿态 | verified | `Design_Features/Gameplay.md`、`Design_Features/Characters.md` | `--pose aim` / `--fire` 截图 |
+| F-GAME-009 | 系统鼠标指针可见性 | verified | `Design_Features/Gameplay.md` | 标题菜单/面板实机验证 |
 | F-STORY-001 | 主线闭环 | verified | `Design_Features/Story.md` | `UnitTests`、`--flow` |
 | F-STORY-002 | 支线：点唱机 | verified | `Design_Features/Story.md` | `UnitTests`、`--flow` |
 | F-AUDIO-001 | 程序化音频 | verified | `Design_Features/Technical.md` | 运行期听感 |

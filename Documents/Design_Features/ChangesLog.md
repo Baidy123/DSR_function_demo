@@ -1,9 +1,30 @@
 # Design_Features ChangesLog
 
-Last-Modified: 2026-12-06T14:30:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 本文件管理 `Documents/Design_Features/` 内所有设计文件；最新在最上方。
 本日志同时承接原 `Documents/ChangesLog.md` 中与 Feature 相关的条目（该文件已移除）。
+
+## 2026-12-06T17:40:00+08:00 · CS-2026-12-06-03
+- 类型：Design / 启动体验与战斗表现
+- 对象：F-CORE-003、F-GAME-008（新增）、F-GAME-009（新增）、F-CHAR-001、F-GAME-002
+- 变更：
+  1. `Technical.md` §1.1 重写启动流程：窗口先隐藏、设备就绪后才 Show，
+     首帧直接是加载界面；场景着色器改为**后台线程编译**，与网格/角色/音频并行。
+  2. `Technical.md` §11.3 新增武器姿态契约：`Pose::weaponPitch` 默讠 π/2，
+     枪身是前臂的延长线；持枪姿态统一用 `-(armR+foreR+handR)+tiltDown` 反算。
+  3. `Technical.md` §11.4 补 `--yaw` / `--fire`。
+  4. `Characters.md` 重写动画描述（待机/行走/奔跑/瞄准/换弹），并补武器朝向说明。
+  5. `Gameplay.md` 新增「鼠标指针」与「开火表现」「持枪姿态」三节；
+     新增 F-GAME-008、F-GAME-009。
+- 原因：用户实机反馈——启动黑屏很久、插枪时枪口朝天且开火动作不对、
+  主菜单看不到鼠标。三项都是行为约定缺失导致的回归。
+- 影响文件：`Design_Features/{Technical,Characters,Gameplay}.md`、`Components/**`、
+  `Tools/OffscreenTest/**`、本日志。
+- 验证：启动日志 `Boot screen shown at ≈450 ms`（之前是 6200 ms），
+  `Scene pipeline ready` 在后台完成；`--pose aim` / `--fire` / 俯视截图确认枪口水平；
+  `UnitTests` 103、`--flow` 25、`--combat` 6、`--meshaudit` 72/72 + 材质 PASS。
+- 取代/关联：CS-2026-12-06-02、`Rules/ChangesLog.md` 的 CS-2026-12-06-03。
 
 ## 2026-12-06T14:30:00+08:00 · CS-2026-12-06-02
 - 类型：Design / 资产组织与材质管线

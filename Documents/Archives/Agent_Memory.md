@@ -1,12 +1,28 @@
 # Agent Memory
 
-Last-Modified: 2026-12-06T14:30:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 > 工作轮简报日志，**非规范文件**。最新记录在最上方。
 > 需求见 `../Design_Features/`，规则见 `../Rules/`；历史详情见各 ChangesLog 与 Git 提交。
 > 每条格式：时间戳 + 轮次标题 + 作者（实际执行 Agent 模型名）+ 1–3 条简述。
 > 本文件由旧 `Documents/Agent_Mem.md` 降级而来（R-DOC-006）：状态并入 `../README.md`，
 > 接口契约并入 `../Design_Features/Technical.md` §11，历轮改动细节见 `../Design_Features/ChangesLog.md` 与 Git 历史。
+
+## 2026-12-06T17:40:00+08:00 · 启动不再黑屏、持枪姿态与开火表现、鼠标指针
+作者：DeepSeek-V4.1-Flash
+
+- 启动：实测 `RenderDevice::Initialize` 单是编译场景着色器就要 6 s，这正是黑屏时长。
+  改为「窗口先隐藏 → 设备就绪 → Show 并立即画加载界面（≈0.45 s）」，
+  同时把场景着色器丢到后台线程编译，与网格/角色/音频并行；`Shutdown` 里 join 线程。
+- 持枪：根因是武器几何沿 +Z、手臂沿 -Y，少补 90° 时一抬臂枪口就朝天。
+  新增 `Pose::weaponPitch`（默认 π/2）与 `weaponOffset`，瞄准/走/跑/待机各自反算俯仰；
+  瞄准改成双手托枪、左臂真正靠近枪身。
+- 开火：新增枪口焰（拉长闪光 + 火星 + 硝烟）与抛壳粒子；敌人开火也有枪口闪光；
+  后坐力驱动手臂回弹。
+- 鼠标：`WM_SETCURSOR` 原来无条件隐藏指针，标题菜单看不到鼠标。
+  新增 `Window::SetCursorVisible`，由 `GameApp::WantsSystemCursor()` 每帧同步（只有 PLAYING 隐藏）。
+- 工具：`OffscreenTest` 新增 `--yaw`（固定朝向，侧面看枪）与 `--fire`（开火后拍枪口焰）。
+- 验证：Release 零警告；`UnitTests` 103；`--flow` 25；`--combat` 6；`--meshaudit` 72/72 + 材质 PASS。
 
 ## 2026-12-06T14:30:00+08:00 · 资产拆分：一模型一文件 + 材质文本化
 作者：DeepSeek-V4.1-Flash

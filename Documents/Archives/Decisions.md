@@ -1,6 +1,6 @@
 # Decisions
 
-Last-Modified: 2026-12-06T14:30:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design_Features/`，具体约束见 `../Rules/`。
 状态：`active / superseded / deprecated`。
@@ -27,6 +27,9 @@ Last-Modified: 2026-12-06T14:30:00+08:00
 | D-2026-12-06-03 | active | 原始剧本改为纯文本 `Archives/Scene_Script.md`，仓库不再保留二进制文档，文档文件名一律 ASCII | R-NAME-001、R-ASSET-003、R-SCOPE-004 |
 | D-2026-12-06-04 | active | 资产按类型分文件：一个 `.fcm` 只放一个模型整体并按类别分目录，一个 `.fmat` 一个材质；`Resources.rc` 用连续数字 ID 当清单 | R-ASSET-004、R-BUILD-005、F-WORLD-005 |
 | D-2026-12-06-05 | active | 材质参数（power/specular/metalness/diffuse/env）以 `.fmat` 文本为唯一来源，通过 b2 常量缓冲上传，不在着色器里写死 | R-ASSET-005、F-REND-002 |
+| D-2026-12-06-06 | active | 启动必须先隐藏窗口，设备就绪后再 Show 并立即画加载界面；场景着色器在后台线程编译 | F-CORE-003、`Design_Features/Technical.md` §1.1 |
+| D-2026-12-06-07 | active | 武器几何按 +Z 建模，挂在手腕时必须补 90° 使枪身沿前臂；持枪姿态用 `weaponPitch` 反算俯仰 | F-GAME-008、F-CHAR-001 |
+| D-2026-12-06-08 | active | 系统鼠标指针只在 PLAYING 模式隐藏（用自绘准星），其余状态一律显示 | F-GAME-009 |
 
 ## 变更规则
 

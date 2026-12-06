@@ -91,6 +91,8 @@ make -C Tools clean
 | `--choice` | `accept` / `wait` | 结局分支（配合 `--ui ending`） |
 | `--pose` | `none` / `aim` / `melee` / `walk` | 角色姿态：举枪、近战出拳或原地行走 |
 | `--open` | 构件 id（`bar_door` / `harbor_door` / `booth_curtain`） | 打开该门扇/门帘；配合 `--frames` 拍中间态 |
+| `--yaw` | 角度（度） | 固定玩家朝向，便于从侧面看持枪姿态 |
+| `--fire` | 无 | 开一枪后再截图，用于看枪口火焰与抛壳 |
 | `--stage` | `0`–`8` | 直接跳到指定主线阶段（验证目标指引落点） |
 | `--frames` | 正整数 | 推进帧数，默认 150 |
 | `--out` | 路径 | 截图输出，默认 `Temp/Screenshots/<scene>_<ui>.bmp` |

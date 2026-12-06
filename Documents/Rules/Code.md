@@ -1,6 +1,6 @@
 # 代码规范（Rules · Code）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T17:40:00+08:00
 
 范围：C++ 语言级别、所有权、分层、注释契约、错误处理。
 
@@ -63,7 +63,6 @@ bool WorldToScreen(const CameraRuntime& camera, const Vec3& world, Vec2& screen)
 验证：`git diff` 审查；`grep -n "printf\|std::cout" Components/`。
 
 ## R-CODE-009（SHOULD）几何与布局来源唯一
-
 本项目没有保留模式 UI 框架（`Game_UI` 直接用 `SpriteBatch` 即时绘制），因此“单一来源”落在**布局常量与几何函数**上：
 
 - 一个 UI 面板/卡片的矩形、间距、字号只在 `Game_Types.hpp` 或该文件的布局函数中出现一次；
@@ -72,3 +71,12 @@ bool WorldToScreen(const CameraRuntime& camera, const Vec3& world, Vec2& screen)
 - 世界尺寸同理：台阶高度、相机跟随幅度、交互距离等只用 `constexpr` 常量表达。
 
 验证：代码审查；新增交互控件时同时检查绘制与命中两处引用同一常量。
+
+## R-CODE-010（MUST）初始化不得长时间阻塞可见窗口
+
+- 窗口一旦对用户可见，任何单帧工作都不允许阻塞数秒：
+  着色器编译、大文件解析、头像烘焙这类重活要么拆成分帧步骤，要么放后台线程。
+- 需要先完成才能画第一帧的部分（设备/交换链/精灵管线）必须在窗口可见之前做完。
+- 后台线程只做纯 CPU 工作；D3D 对象仍在主线程创建，并在退出时 join 线程。
+
+验证：日志中 `Boot screen shown at N ms` 应在 1 s 内；`Design_Features/Technical.md` §1.1 记录分层顺序。
