@@ -1,12 +1,24 @@
 # Agent Memory
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 > 工作轮简报日志，**非规范文件**。最新记录在最上方。
 > 需求见 `../Design_Features/`，规则见 `../Rules/`；历史详情见各 ChangesLog 与 Git 提交。
 > 每条格式：时间戳 + 轮次标题 + 作者（实际执行 Agent 模型名）+ 1–3 条简述。
 > 本文件由旧 `Documents/Agent_Mem.md` 降级而来（R-DOC-006）：状态并入 `../README.md`，
 > 接口契约并入 `../Design_Features/Technical.md` §11，历轮改动细节见 `../Design_Features/ChangesLog.md` 与 Git 历史。
+
+## 2026-12-06T14:30:00+08:00 · 资产拆分：一模型一文件 + 材质文本化
+作者：DeepSeek-V4.1-Flash
+
+- 把 4 个大 `.fcm`（72 个模型）拆成 `Meshes/{Bar,Street,Harbor,Misc,Fixtures}/PROP_*.fcm`，
+  一个文件一个模型整体；`Resources.rc` 改为连续数字 ID 清单（网格 1–72、材质 1001–1013），
+  `Main_Entry` 按序号连续读取，代码不再维护资源名列表。
+- 新增 `Resources/Materials/*.fmat`（13 个）作为材质唯一来源；`Render_Materials` 解析后由
+  `RenderDevice::SetMaterialTable` 上传到 b2 常量缓冲，着色器 `GetSurface` 改为查表；
+  材质名/别名统一在 `ResolveMaterialIndex`，`.fcm` 解析与审计共用。
+- `--meshaudit` 增加材质审计；删除旧 `Props/` 目录后 `--meshaudit` 仍为 72/72 + 13 材质 PASS。
+- 验证：Release 零警告；`UnitTests` 103、`--flow` 25、`--combat` 6；改 `wood.fmat` 后截图差异 92032 字节。
 
 ## 2026-12-06T10:10:00+08:00 · 文档结构精简：双日志 + 剧本转文本
 作者：DeepSeek-V4.1-Flash

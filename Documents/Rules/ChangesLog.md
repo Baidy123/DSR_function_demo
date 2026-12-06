@@ -1,9 +1,26 @@
 # Rules ChangesLog
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 本文件管理 `Documents/Rules/` 内所有规则文件；最新在最上方。
 本日志同时承接原 `Documents/ChangesLog.md` 中与文档结构 / 任务流程相关的条目（该文件已移除）。
+
+## 2026-12-06T14:30:00+08:00 · CS-2026-12-06-02
+- 类型：Rule / 资产结构与内置流程
+- 对象：R-ASSET-004、R-ASSET-005、R-BUILD-002、R-BUILD-005
+- 变更：
+  1. R-ASSET-004 由“三处来源”扩为四处：网格 `.fcm`（一模型一文件、按类别分目录）与
+     材质 `.fmat`（一材质一文件）拆开；图案仍在着色器里。
+  2. R-ASSET-005 补充“材质参数以 `Resources/Materials/*.fmat` 为唯一来源”，
+     验证方式改为 `--meshaudit` 的材质审计。
+  3. R-BUILD-005 改为“`Resources.rc` 是资产清单”：网格 ID 从 1、材质从 1001 连续编号，
+     `Main_Entry` 按序号连续读取。
+  4. R-BUILD-002 的资源登记要求扩到 `.fmat`。
+- 原因：资产按类型分文件后，清单与加载流程必须同步改为序号式，否则新增模型要改 C++ 资源名列表。
+- 影响文件：`Rules/{Assets,Build}.md`、`Resources/Resources.rc`、`Makefile`、`Components/Main/Src/Main_Entry.cpp`。
+- 验证：`make release TARGET_FILE_NAME=TargetDev` 零警告；`--meshaudit` 72/72 + 材质 PASS；
+  `Makefile` 资源依赖已改为 `Resources/Meshes/*/*.fcm` 与 `Resources/Materials/*.fmat`。
+- 取代/关联：CS-2026-12-06-01。
 
 ## 2026-12-06T10:10:00+08:00 · CS-2026-12-06-01
 - 类型：Rule / 文档结构与日志合并

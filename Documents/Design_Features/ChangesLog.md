@@ -1,9 +1,29 @@
 # Design_Features ChangesLog
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 本文件管理 `Documents/Design_Features/` 内所有设计文件；最新在最上方。
 本日志同时承接原 `Documents/ChangesLog.md` 中与 Feature 相关的条目（该文件已移除）。
+
+## 2026-12-06T14:30:00+08:00 · CS-2026-12-06-02
+- 类型：Design / 资产组织与材质管线
+- 对象：F-WORLD-005（新增）、F-REND-002、F-WORLD-004、F-TOOL-001
+- 变更：
+  1. `Art.md` §4：`.fcm` 资产改为“一模型一文件”，按 `Bar/Street/Harbor/Misc/Fixtures` 分类；
+     新增 F-WORLD-005。
+  2. `Art.md` §3.2：材质参数改为来自 `Resources/Materials/<名称>.fmat`，
+     由 `RenderDevice::SetMaterialTable` 上传到 b2 常量缓冲。
+  3. `Technical.md` §4 材质着色：补充 `uMaterialA/uMaterialB` 布局与名称别名表；
+     §8 资源与内嵌：改为数字 ID 清单 + `Main_Entry` 连续读取；
+     §11.5 内嵌资源 ID 范围；§12.3 `--meshaudit` 增加材质审计判据。
+- 原因：原先 4 个大 `.fcm` 混装 72 个模型，改一个模型要在上千行里定位；
+  材质参数写死在着色器里，改高光必须改代码并重新编译着色器。
+- 影响文件：`Design_Features/{Art,Technical}.md`、`Resources/**`、`Components/Render/**`、
+  `Components/Main/Src/Main_Entry.cpp`、`Tools/OffscreenTest/**`、本日志。
+- 验证：`--meshaudit` 输出 `checked=72 failed=0` 与 `Material audit: 13 materials defined / PASS`；
+  `UnitTests` 103、`--flow` 25、`--combat` 6 均通过；把 `wood.fmat` 的 `diffuse` 改为 0.15
+  后重拍街道截图，与改前相比 92032 字节不同，确认材质文件确实驱动渲染（已还原）。
+- 取代/关联：CS-2026-12-06-01、`Rules/ChangesLog.md` 的 CS-2026-12-06-02。
 
 ## 2026-12-06T10:10:00+08:00 · CS-2026-12-06-01
 - 类型：文档结构 / 目录重命名与日志合并

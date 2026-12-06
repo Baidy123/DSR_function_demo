@@ -1,6 +1,6 @@
 # Ember of Free City — 文档索引
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 本文件是 `Documents/` 的**唯一目录索引与状态摘要**。详细行为以 `Design_Features/` 与 `Rules/` 为准；
 本文件不复制规格正文（R-DOC-004）。入口与工作方式见仓库根 `AGENTS.md`。
@@ -72,13 +72,14 @@ ChangesLog 只有两份：`Rules/ChangesLog.md`（规则与文档流程）与
 | F-CORE-002 | 构建与单文件产物 | verified | `Design_Features/Technical.md` | `make release TARGET_FILE_NAME=TargetDev` |
 | F-CORE-003 | 分帧启动与加载界面 | verified | `Design_Features/Technical.md` | `--boot` 截图 |
 | F-REND-001 | 3D 管线与后处理 | verified | `Design_Features/Technical.md` | `OffscreenTest` 截图 |
-| F-REND-002 | 程序化图案与材质 | verified | `Design_Features/Art.md` | 截图确认材质差异 |
+| F-REND-002 | 程序化图案与材质 | verified | `Design_Features/Art.md` | 截图确认材质差异；`--meshaudit` 材质审计 |
 | F-REND-003 | 文字渲染与 UI 高清化 | verified | `Design_Features/Art.md` | 截图文字锐利 |
 | F-REND-004 | 启动加载界面 | verified | `Design_Features/Art.md` | `--boot` 截图 |
 | F-WORLD-001 | 场景与地形体块 | verified | `Design_Features/World.md`、`Design_Features/Art.md` | 三场景截图 |
 | F-WORLD-002 | 碰撞世界 | verified | `Design_Features/Technical.md` | `UnitTests` 碰撞组 |
 | F-WORLD-003 | 门 / 门帘动画几何 | verified | `Design_Features/Art.md`、`Design_Features/Technical.md` | `--open` 三态截图 |
 | F-WORLD-004 | 网格整体性与落地 | verified | `Design_Features/Art.md`、`Design_Features/Technical.md` | `--meshaudit` 72/72 |
+| F-WORLD-005 | 资产按类型分文件管理 | verified | `Design_Features/Art.md` | 一模型一 `.fcm`、一材质一 `.fmat` |
 | F-CHAR-001 | 骨骼与角色建模 | verified | `Design_Features/Characters.md`、`Design_Features/Technical.md` | `--pose` 截图 |
 | F-CHAR-002 | 敌人类型与强度 | verified | `Design_Features/Characters.md` | `--flow` 遭遇战 |
 | F-GAME-001 | 移动与相机 | verified | `Design_Features/Gameplay.md` | `--flow`、机位截图 |

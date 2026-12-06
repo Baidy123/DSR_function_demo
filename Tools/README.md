@@ -94,13 +94,14 @@ make -C Tools clean
 | `--stage` | `0`–`8` | 直接跳到指定主线阶段（验证目标指引落点） |
 | `--frames` | 正整数 | 推进帧数，默认 150 |
 | `--out` | 路径 | 截图输出，默认 `Temp/Screenshots/<scene>_<ui>.bmp` |
-| `--meshes` | 目录 | 文本网格目录，默认 `Resources/Meshes/Props` |
+| `--meshes` | 目录 | 文本网格目录（递归），默认 `Resources/Meshes` |
 | `--flow` | 无 | 跑完整主线流程并断言，不截图 |
 | `--combat` | 无 | 战斗回归：命中扣血、俯仰限制、天空方向子弹不消失 |
-| `--meshaudit` | 无 | 网格结构审计：连通性 + 落地（不需要 D3D） |
+| `--meshaudit` | 无 | 网格与材质审计：连通性 + 落地 + 材质名可识别（不需要 D3D） |
 | `--boot` | 无 | 保留分帧启动，用于截取加载界面 |
 
-`OffscreenTest` 直接读取 `Resources/Meshes/Props/*.fcm` 并拼接成网格库，所以改完 `.fcm` 重新运行即可看到效果，不需要重新编译 exe。
+`OffscreenTest` 递归读取 `Resources/Meshes/<类别>/**/*.fcm` 与 `Resources/Materials/*.fmat`
+并拼接成网格库与材质库，所以改完 `.fcm` / `.fmat` 重新运行即可看到效果，不需要重新编译 exe。
 
 ---
 

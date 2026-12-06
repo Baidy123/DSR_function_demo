@@ -1,6 +1,6 @@
 # 美术（Design · Art）
 
-Last-Modified: 2026-12-02T12:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Last-Modified: 2026-12-02T12:10:00+08:00
 | F-WORLD-001 场景与地形体块（美术部分） | verified | `OffscreenTest` 三个场景截图 |
 | F-WORLD-003 门 / 门帘动画几何 | verified | `--open` 三态截图 |
 | F-WORLD-004 网格整体性与落地 | verified | `--meshaudit` 72/72 |
+| F-WORLD-005 资产按类型分文件管理 | verified | 一模型一 `.fcm`、一材质一 `.fmat` |
 
 > 方向：**复古低清多面体 + 像素化 CG 质感**，参考 *SIGNALIS* 的构图、光色与低分辨率处理，不复制其素材。
 > 本仓库不引入任何图片文件：所有画面由几何 + 程序化图案 + 后处理生成。
@@ -104,6 +105,9 @@ Last-Modified: 2026-12-02T12:10:00+08:00
 
 ### 3.2 材质 `SurfaceMaterial`
 
+材质参数不写死在着色器里：每个材质是 `Resources/Materials/<名称>.fmat`，
+由 `RenderDevice::SetMaterialTable` 上传到 b2 常量缓冲，像素着色器按顶点的
+`material` 编号查表。改高光/反射只改文本文件，不动代码。
 | 编号 | 名称 | 高光宽度 | 高光强度 | 金属感 | 环境反射 |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 灰泥/混凝土 | 8 | 0.02 | 0 | 0.02 |
@@ -159,8 +163,10 @@ endmesh
 
 - 单位：米；原点位于物件底面中心。
 - 支持体块：`box`、`bevel`、`cyl`、`cone`、`sphere`、`plane`、`wall`、`quad`、`tri`。
-- 现有资产：`common.fcm`（门框、灯、积水、木箱等通用件）、`street.fcm`、`bar.fcm`、`harbor.fcm`。
-- 资源通过 `Resources.rc` 以 `RCDATA` 内嵌，运行时由 `LoadEmbeddedResource` 读出后拼接成一份网格库。
+- **一个 `.fcm` 只放一个模型整体**，文件名即网格名（`PROP_CAR.fcm` 内只有 `mesh PROP_CAR`）。
+- 按用途分目录：`Meshes/Bar/`（酒馆）、`Meshes/Street/`（街道）、`Meshes/Harbor/`（仓库）、
+  `Meshes/Misc/`（纸箱、木箱、瓶、托盘等通用杂物）、`Meshes/Fixtures/`（门窗、灯具、管线、家具等建筑构件）。
+- 资源通过 `Resources.rc` 以 `RCDATA` 内嵌（数字 ID 清单），运行时由 `Main_Entry` 连续读出后拼接成一份网格库。
 
 ### 4.1 交互动画构件（不写进 `.fcm`）
 - 门扇与门帘**不写 `.fcm`**：它们的原点必须落在铰链 / 门洞中心，

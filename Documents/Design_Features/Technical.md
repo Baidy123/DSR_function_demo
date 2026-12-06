@@ -1,6 +1,6 @@
 # 技术（Design · Technical）
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 | Feature | 状态 | 验收 |
 | --- | --- | --- |
@@ -136,12 +136,21 @@ struct MeshVertex {
 ### 材质着色
 
 像素着色器先按 `pattern` 生成细节 albedo，再用 `material` 查表得到
-`{高光宽度, 高光强度, 金属感, 漫反射比例, 环境反射}`，逐灯做 Blinn-Phong，
+`{高光锐度, 高光强度, 金属感, 漫反射比例, 环境反射}`，逐灯做 Blinn-Phong，
 并在最后叠加一层用反射方向构造的假环境色。金属与塑料的差异主要来自这一项。
+
+材质表来自 `Resources/Materials/<名称>.fmat`：`Render_Materials` 解析成
+`MaterialTable`，`RenderDevice::SetMaterialTable` 把它上传到 b2 常量缓冲
+（`uMaterialA[16]` = power/specular/metalness/diffuse，`uMaterialB[16].x` = env），
+像素着色器用 `GetSurface(material)` 按编号查表。材质在运行期不变，因此只在
+置脏后上传一次，不每帧重传。
 
 透明 alpha 只对两种材质生效：`GLASS(4)` 菲涅尔 0.10–0.48、`TINTED(12)` 菲涅尔 0.16–0.60。
 其余材质即使写了 `transparent` 也是不透明，**新增透明材质必须同步改着色器**，
 否则会出现“橱窗整块发黑”这类现象。
+
+材质名与别名（`chrome`/`paper`/`cloth`/`tint`…）统一在
+`Render_Materials.cpp::ResolveMaterialIndex`，`.fcm` 解析与 `--meshaudit` 共用这一张表。
 
 ### 场景构件动画
 
@@ -197,9 +206,12 @@ Perspective(fov, aspect, near, far):
 
 ## 8. 资源与内嵌
 
-- `Resources/Resources.rc` 把 `Resources/Meshes/Props/*.fcm` 以 `RCDATA` 嵌入：`MESH_COMMON`、`MESH_STREET`、`MESH_BAR`、`MESH_HARBOR`。
-- `Main_Entry::LoadMeshLibrary` 依次读取并拼接为一份文本，交给 `MeshLibrary::AddText` 解析。
-- 最终 exe 不读取任何外部文件；`Tools/OffscreenTest` 例外，它直接读 `Resources/Meshes/Props/*.fcm` 以支持热改。
+- `Resources/Resources.rc` 是资产清单：把 `Resources/Meshes/<类别>/*.fcm`（网格，ID 从 1 起）
+  与 `Resources/Materials/*.fmat`（材质，ID 从 1001 起）逐个以 `RCDATA` 登记。
+- `Main_Entry` 按序号连续读取（读到缺失 ID 即停）并拼接成两份文本：网格库与材质库。
+- `GameApp::Initialize` 的启动分帧第 0 步同时解析网格与材质（`ApplyMaterialText`）。
+- 最终 exe 不读取任何外部文件；`Tools/OffscreenTest` 例外，它递归读
+  `Resources/Meshes` 与 `Resources/Materials` 以支持热改。
 
 ---
 
@@ -286,7 +298,7 @@ world[bone] = R_bone * T(offset_bone) * world[parent]
 - `.fcm`：`mesh <NAME>` / `part <name> pivot x y z` / `mat 0xRRGGBB` / `pattern <名称|编号>` /
   `surface <名称|编号>` / `endpart` / `endmesh`，单位为米，原点在物件底面中心。
 - 体块原语：`box`、`bevel`、`cyl`、`cone`、`sphere`、`disc`、`plane`、`wall`、`quad`、`tri`。
-- 内嵌资源名：`MESH_COMMON`、`MESH_STREET`、`MESH_BAR`、`MESH_HARBOR`。
+- 内嵌资源 ID：网格 1–72 连续编号，材质 1001–1013 连续编号（清单见 `Resources/Resources.rc`）。
 
 ### 11.6 可交互动画构件
 
@@ -354,7 +366,7 @@ struct AnimPropDef {
 | 检查 | 判据 | 现状 |
 | --- | --- | --- |
 | `--combat` | 准星压敌人连续开火必须扣血；抬向天空开火时俯仰 ≤ `AIM_PITCH_LIMIT`；子弹不撞天花板消失 | 6 / 6 |
-| `--meshaudit` | 每个 `.fcm` 网格在 3.5 cm 容差内连通且整体底面贴地（挂装件白名单） | 72 / 72 |
+| `--meshaudit` | 每个 `.fcm` 网格在 3.5 cm 容差内连通且整体底面贴地（挂装件白名单）；材质 0–12 号槽齐全且 `.fcm` 中的材质名均可识别 | 72 / 72，材质 PASS |
 | `--open <id>` | 门/门帘的关闭 / 中间态 / 全开三态截图，铰链正确且不穿墙 | 三态截图 |
 
 ### 12.4 视觉验收清单

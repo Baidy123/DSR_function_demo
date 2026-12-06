@@ -1,6 +1,6 @@
 # 构建规范（Rules · Build）
 
-Last-Modified: 2026-12-01T12:00:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 范围：构建入口、目录登记、链接方式、资源内嵌、告警、产物命名。
 
@@ -19,7 +19,7 @@ make -C Tools
 
 - 新增 `Components/<组件>/{Inc,Src}` 或 `Tools/<工具>/{Inc,Src}` 时，必须同步加入
   `CXX_INCLUDES_PATHS` 与 `CXX_SOURCES_PATHS`（或对应工具的变量）。
-- 新增 `.fcm` 资产必须登记进 `Resources/Resources.rc`。
+- 新增 `.fcm` / `.fmat` 资产必须登记进 `Resources/Resources.rc`（见 R-BUILD-005）。
 
 ## R-BUILD-003（MUST）静态链接，单文件产物
 
@@ -31,12 +31,14 @@ make -C Tools
 - 图形接口固定 D3D11；着色器运行时由系统组件 `d3dcompiler_47.dll` 编译。
 - 不引入 D3D12 / Vulkan / OpenGL 分支。
 
-## R-BUILD-005（MUST）资源以 RCDATA 内嵌
+## R-BUILD-005（MUST）资产以 RCDATA 内嵌
 
-- `Resources/Resources.rc` 把 `Resources/Meshes/Props/*.fcm` 以 `RCDATA` 嵌入：
-  `MESH_COMMON`、`MESH_STREET`、`MESH_BAR`、`MESH_HARBOR`。
-- `Main_Entry::LoadMeshLibrary` 拼接后交给 `MeshLibrary::AddText` 解析。
-- 例外：`Tools/OffscreenTest` 直接读 `Resources/Meshes/Props/*.fcm`，以便热改资产。
+- `Resources/Resources.rc` 是**资产清单**：把 `Resources/Meshes/<类别>/*.fcm` 与
+  `Resources/Materials/*.fmat` 逐个以 `RCDATA` 登记，网格从 ID 1 起、材质从 1001 起连续编号。
+- `Main_Entry` 按序号连续读取直到缺失，因此代码里不需要再维护资源名列表。
+- 例外：`Tools/OffscreenTest` 直接递归读 `Resources/Meshes` 与 `Resources/Materials`，以便热改资产。
+
+验证：新增资产后 `make` 不报 `windres` 错；日志打印 `Embedded mesh files: 72` / `Embedded material files: 13`。
 
 ## R-BUILD-006（MUST）保持 `-Wall`，不得掩盖告警
 

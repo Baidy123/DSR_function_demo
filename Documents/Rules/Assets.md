@@ -1,6 +1,6 @@
 # 资源与编码（Rules · Assets）
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 范围：文本编码、换行、二进制禁入、美术资产的三处来源、命名与隐私。
 
@@ -18,13 +18,14 @@ Last-Modified: 2026-12-06T10:10:00+08:00
 - `.png`、`.bmp`、`.jpg`、`.wav`、`.ttf`、`.bin`、`.docx` 等一律不入库；截图与导出只写 `Temp/`。
 - 原始剧本已转为纯文本 `Documents/Archives/Scene_Script.md`，仓库内不再保留任何二进制文档。
 
-## R-ASSET-004（MUST）三维美术只来自三处
+## R-ASSET-004（MUST）三维美术只来自四处
 
 1. 代码内几何：`Components/World`（房间、墙、台面等体块）、`Components/Game/Game_Characters`（角色骨架）。
-2. 文本网格 `.fcm`：`Resources/Meshes/Props/*.fcm`。
-3. 着色器程序化图案与材质：`Render_Device` 中的 `ApplyPattern` 与 `GetSurface`。
+2. 文本网格 `.fcm`：`Resources/Meshes/<类别>/PROP_*.fcm`（**一个文件一个模型整体**）。
+3. 材质描述 `.fmat`：`Resources/Materials/<名称>.fmat`（一个文件一个材质）。
+4. 着色器程序化图案：`Render_Device` 中的 `ApplyPattern`。
 
-三者都必须可用文本审阅与 diff。
+四者都必须可用文本审阅与 diff。
 
 ## R-ASSET-005（MUST）图案与材质必须成对
 
@@ -33,8 +34,11 @@ Last-Modified: 2026-12-06T10:10:00+08:00
 - 只给图案时材质由图案推导；木头、玻璃、金属不得共用同一套反射参数。
 - `.fcm` 用 `pattern <名称|编号>` 与 `surface <名称|编号>` 指令；编号与
   `Shared_Types.hpp` 的枚举一致（图案 0–28、材质 0–12）。
+- **材质参数以 `Resources/Materials/*.fmat` 为唯一来源**：不得把 `power/specular/
+  metalness/diffuse/env` 重新写回着色器；新增材质必须同时有枚举、`.fmat` 与名称表。
 
-验证：`Resources/Meshes/Props/*.fcm` 抽检；离屏截图确认材质差异（见 `Documents/Design_Features/Technical.md` §12）。
+验证：`OffscreenTest --meshaudit`（含材质审计：0–12 号槽齐全、`.fcm` 里的材质名均可识别）；
+离屏截图确认材质差异（见 `Documents/Design_Features/Technical.md` §12）。
 
 ## R-ASSET-006（MUST）资产名 ASCII 大写下划线
 

@@ -1,6 +1,6 @@
 # Decisions
 
-Last-Modified: 2026-12-06T10:10:00+08:00
+Last-Modified: 2026-12-06T14:30:00+08:00
 
 本文件只索引**跨 Feature / 跨 Rule 域**的决策；具体行为见 `../Design_Features/`，具体约束见 `../Rules/`。
 状态：`active / superseded / deprecated`。
@@ -25,6 +25,8 @@ Last-Modified: 2026-12-06T10:10:00+08:00
 | D-2026-12-06-01 | active | ChangesLog 只保留两份（`Rules/` 与 `Design_Features/`），删除根级 ChangesLog；`Design/` 改名 `Design_Features/` | R-DOC-001、R-DOC-003、F-DOC-001 |
 | D-2026-12-06-02 | active | 测试覆盖与视觉验收清单归 `Design_Features/Technical.md` §12，工具用法归 `Tools/README.md`；删除 `Test_Plan.md` | R-TEST-004/005/006、F-TOOL-001 |
 | D-2026-12-06-03 | active | 原始剧本改为纯文本 `Archives/Scene_Script.md`，仓库不再保留二进制文档，文档文件名一律 ASCII | R-NAME-001、R-ASSET-003、R-SCOPE-004 |
+| D-2026-12-06-04 | active | 资产按类型分文件：一个 `.fcm` 只放一个模型整体并按类别分目录，一个 `.fmat` 一个材质；`Resources.rc` 用连续数字 ID 当清单 | R-ASSET-004、R-BUILD-005、F-WORLD-005 |
+| D-2026-12-06-05 | active | 材质参数（power/specular/metalness/diffuse/env）以 `.fmat` 文本为唯一来源，通过 b2 常量缓冲上传，不在着色器里写死 | R-ASSET-005、F-REND-002 |
 
 ## 变更规则
 
